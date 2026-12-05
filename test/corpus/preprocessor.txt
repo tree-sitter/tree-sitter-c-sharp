@@ -1794,3 +1794,122 @@ class C {
           (predefined_type)
           (variable_declarator
             (identifier)))))))
+
+================================================================================
+A directive line without a directive name is preproc_invalid
+================================================================================
+
+class C {
+  #endrgion Fields
+  # rexgion
+  #elsewhere
+  #
+  #if!(A)
+  int x;
+  #endif
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (preproc_invalid
+        (preproc_arg))
+      (preproc_invalid
+        (preproc_arg))
+      (preproc_invalid
+        (preproc_arg))
+      (preproc_invalid)
+      (preproc_if
+        (unary_expression
+          (parenthesized_expression
+            (identifier))))
+      (field_declaration
+        (variable_declaration
+          (predefined_type)
+          (variable_declarator
+            (identifier))))
+      (preproc_endif))))
+
+================================================================================
+Text after an #if condition or #endif is unexpected
+================================================================================
+
+class C {
+#if X int y;
+#endif}
+#if A && (B || C) // c
+#endif // d
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (preproc_if
+        (identifier)
+        (preproc_arg))
+      (preproc_endif
+        (preproc_arg))
+      (preproc_if
+        (binary_expression
+          (identifier)
+          (parenthesized_expression
+            (binary_expression
+              (identifier)
+              (identifier))))
+        (comment))
+      (preproc_endif
+        (comment)))))
+
+================================================================================
+An unfinished #if condition ends with its line
+================================================================================
+
+class C {
+#if
+int a;
+#endif
+#if A &&
+int b;
+#endif
+#if !(
+int c;
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (preproc_if)
+      (field_declaration
+        (variable_declaration
+          (predefined_type)
+          (variable_declarator
+            (identifier))))
+      (preproc_endif)
+      (preproc_if
+        (binary_expression
+          (identifier)))
+      (field_declaration
+        (variable_declaration
+          (predefined_type)
+          (variable_declarator
+            (identifier))))
+      (preproc_endif)
+      (preproc_if
+        (unary_expression
+          (parenthesized_expression)))
+      (field_declaration
+        (variable_declaration
+          (predefined_type)
+          (variable_declarator
+            (identifier))))
+      (preproc_endif))))

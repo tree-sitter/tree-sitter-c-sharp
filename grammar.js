@@ -190,6 +190,12 @@ export default grammar({
     $._documentation_comment_continue,
     // The line break after the last `///` line, or nothing at the end of the file.
     $._documentation_comment_end,
+    // The rest of a directive line whose name is not a directive, from that name on.
+    $._preproc_invalid_text,
+    // Text after a complete `#if` condition or after `#endif`, up to the end of the line.
+    $._preproc_unexpected_text,
+    // Nothing, at the end of an `#if` line, where its condition still needs an operand or `)`.
+    $._preproc_line_end,
   ],
 
   extras: $ => [
@@ -2505,6 +2511,7 @@ export default grammar({
         $.ignored_directive,
         $.preproc_if,
         $.preproc_endif,
+        $.preproc_invalid,
       )),
       // Text that hides a branch-ending directive line: see `_skipped_text_hazard`.
       // Under this extra rather than an extra of its own, which would add an entry to
@@ -2513,19 +2520,38 @@ export default grammar({
     ),
 
     // The `#if` line. The code after it is parsed as ordinary code.
+    // Text after the condition or after `endif` (the compiler's CS1025) is kept as
+    // `unexpected` rather than an ERROR: see `preproc_invalid`. It is mostly the next
+    // line, joined on when a line break is deleted.
     preproc_if: $ => seq(
       'if',
       field('condition', $._preproc_expression),
+      optional(field('unexpected', alias($._preproc_unexpected_text, $.preproc_arg))),
       $._preproc_if_newline,
     ),
 
     preproc_endif: $ => seq(
       'endif',
+      optional(field('unexpected', alias($._preproc_unexpected_text, $.preproc_arg))),
       $._preproc_endif_newline,
     ),
 
+    // A directive line without a directive name, such as `#` or `#endrgion` while
+    // it is being typed (the compiler's CS1024). As an ERROR it would stop part way
+    // through the directive extra, and an incremental reparse can then recover from
+    // it differently than a fresh parse (#495). So the scanner takes the rest of
+    // the line, and the extra always completes.
+    preproc_invalid: $ => seq(
+      optional(field('content', alias($._preproc_invalid_text, $.preproc_arg))),
+      $._preproc_newline,
+    ),
 
+
+    // An operand or `)` missing at the end of the line is `_preproc_line_end`, so an
+    // unfinished condition such as `#if A &&` ends with its line instead of taking
+    // the next line's code: see `preproc_invalid`.
     _preproc_expression: $ => choice(
+      $._preproc_line_end,
       $.identifier,
       $.boolean_literal,
       $.integer_literal,
@@ -2538,7 +2564,7 @@ export default grammar({
     preproc_parenthesized_expression: $ => seq(
       '(',
       $._preproc_expression,
-      ')',
+      choice(')', $._preproc_line_end),
     ),
 
     preproc_unary_expression: $ => prec.left(PREC.UNARY, seq(

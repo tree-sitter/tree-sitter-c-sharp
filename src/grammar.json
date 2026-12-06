@@ -1853,6 +1853,23 @@
           "name": "constructor_constraint"
         },
         {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "STRING",
+              "value": "allows"
+            },
+            {
+              "type": "STRING",
+              "value": "ref"
+            },
+            {
+              "type": "STRING",
+              "value": "struct"
+            }
+          ]
+        },
+        {
           "type": "FIELD",
           "name": "type",
           "content": {
@@ -4476,6 +4493,19 @@
                 {
                   "type": "STRING",
                   "value": "in"
+                },
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "STRING",
+                      "value": "ref"
+                    },
+                    {
+                      "type": "STRING",
+                      "value": "readonly"
+                    }
+                  ]
                 }
               ]
             },
@@ -9908,14 +9938,69 @@
           "value": "("
         },
         {
-          "type": "SYMBOL",
-          "name": "lvalue_expression"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "lvalue_expression"
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_ref_conditional_expression"
+              },
+              "named": true,
+              "value": "conditional_expression"
+            }
+          ]
         },
         {
           "type": "STRING",
           "value": ")"
         }
       ]
+    },
+    "_ref_conditional_expression": {
+      "type": "PREC_RIGHT",
+      "value": 2,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "FIELD",
+            "name": "condition",
+            "content": {
+              "type": "SYMBOL",
+              "name": "expression"
+            }
+          },
+          {
+            "type": "STRING",
+            "value": "?"
+          },
+          {
+            "type": "FIELD",
+            "name": "consequence",
+            "content": {
+              "type": "SYMBOL",
+              "name": "ref_expression"
+            }
+          },
+          {
+            "type": "STRING",
+            "value": ":"
+          },
+          {
+            "type": "FIELD",
+            "name": "alternative",
+            "content": {
+              "type": "SYMBOL",
+              "name": "ref_expression"
+            }
+          }
+        ]
+      }
     },
     "lambda_expression": {
       "type": "PREC",
@@ -11633,6 +11718,10 @@
         {
           "type": "STRING",
           "value": "alias"
+        },
+        {
+          "type": "STRING",
+          "value": "allows"
         },
         {
           "type": "STRING",

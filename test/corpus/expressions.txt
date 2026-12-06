@@ -6088,3 +6088,83 @@ unsafe { M(); }
           (invocation_expression
             function: (identifier)
             arguments: (argument_list)))))))
+
+================================================================================
+Ref conditional as an assignment target
+================================================================================
+
+class A {
+  void M() {
+    (b ? ref x : ref y) = 1;
+    ((b ? ref x : ref y)) += 2;
+    (b ? ref a[0] : ref c.d) = (b ? x : y);
+    ref int r = ref (b ? ref x : ref y);
+  }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (block
+          (expression_statement
+            (assignment_expression
+              left: (parenthesized_expression
+                (conditional_expression
+                  condition: (identifier)
+                  consequence: (ref_expression
+                    (identifier))
+                  alternative: (ref_expression
+                    (identifier))))
+              right: (integer_literal)))
+          (expression_statement
+            (assignment_expression
+              left: (parenthesized_expression
+                (parenthesized_expression
+                  (conditional_expression
+                    condition: (identifier)
+                    consequence: (ref_expression
+                      (identifier))
+                    alternative: (ref_expression
+                      (identifier)))))
+              right: (integer_literal)))
+          (expression_statement
+            (assignment_expression
+              left: (parenthesized_expression
+                (conditional_expression
+                  condition: (identifier)
+                  consequence: (ref_expression
+                    (element_access_expression
+                      expression: (identifier)
+                      subscript: (bracketed_argument_list
+                        (argument
+                          (integer_literal)))))
+                  alternative: (ref_expression
+                    (member_access_expression
+                      expression: (identifier)
+                      name: (identifier)))))
+              right: (parenthesized_expression
+                (conditional_expression
+                  condition: (identifier)
+                  consequence: (identifier)
+                  alternative: (identifier)))))
+          (local_declaration_statement
+            (variable_declaration
+              type: (ref_type
+                type: (predefined_type))
+              (variable_declarator
+                name: (identifier)
+                (ref_expression
+                  (parenthesized_expression
+                    (conditional_expression
+                      condition: (identifier)
+                      consequence: (ref_expression
+                        (identifier))
+                      alternative: (ref_expression
+                        (identifier)))))))))))))

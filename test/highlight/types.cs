@@ -65,3 +65,12 @@ record A : B, I;
 //     ^ type
 //         ^ type
 //            ^ type
+
+class R<T> where T : allows ref struct
+//                   ^ keyword
+//                          ^ keyword
+//                              ^ keyword
+{
+    int allows;
+    //  ^ property
+}

@@ -219,6 +219,7 @@
 (query_expression "into" @keyword)
 
 (type_parameter_constraints_clause "where" @keyword)
+(type_parameter_constraint "allows" @keyword)
 
 ;; Preprocessor directives. The `#` is its own token, matched below with the
 ;; file-based app directives; each directive's name and options are matched here.

@@ -577,6 +577,9 @@ export default grammar({
       'unmanaged',
       'default',
       $.constructor_constraint,
+      // C# 13 anti-constraint: `where T : allows ref struct`.
+      // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/where-generic-type-constraint
+      seq('allows', 'ref', 'struct'),
       field('type', $.type),
     ),
 
@@ -1050,7 +1053,7 @@ export default grammar({
     ),
 
     function_pointer_parameter: $ => seq(
-      optional(choice('ref', 'out', 'in')),
+      optional(choice('ref', 'out', 'in', seq('ref', 'readonly'))),
       field('type', $._ref_base_type),
     ),
 
@@ -2089,7 +2092,24 @@ export default grammar({
       ')',
     ),
 
-    _parenthesized_lvalue_expression: $ => seq('(', $.lvalue_expression, ')'),
+    _parenthesized_lvalue_expression: $ => seq(
+      '(',
+      choice(
+        $.lvalue_expression,
+        // A ref conditional is a variable, so it can be assigned to:
+        // `(b ? ref x : ref y) = 1`.
+        alias($._ref_conditional_expression, $.conditional_expression),
+      ),
+      ')',
+    ),
+
+    _ref_conditional_expression: $ => prec.right(PREC.CONDITIONAL, seq(
+      field('condition', $.expression),
+      '?',
+      field('consequence', $.ref_expression),
+      ':',
+      field('alternative', $.ref_expression),
+    )),
 
     lambda_expression: $ => prec(-1, seq(
       $._lambda_expression_init,
@@ -2441,6 +2461,7 @@ export default grammar({
 
     _reserved_identifier: _ => choice(
       'alias',
+      'allows',
       'ascending',
       'by',
       'closed',

@@ -756,3 +756,65 @@ public static class SequenceIndexer
               (accessor_declaration
                 body: (arrow_expression_clause
                   (boolean_literal))))))))))
+
+================================================================================
+Allows ref struct anti-constraint
+================================================================================
+
+class A<T> where T : allows ref struct {}
+class B<T, U> where T : IDisposable, new(), allows ref struct where U : allows ref struct {}
+class C<T> where T : allows {}
+class allows<allows> where allows : allows.Inner {}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    (type_parameter_list
+      (type_parameter
+        name: (identifier)))
+    (type_parameter_constraints_clause
+      (identifier)
+      (type_parameter_constraint))
+    body: (declaration_list))
+  (class_declaration
+    name: (identifier)
+    (type_parameter_list
+      (type_parameter
+        name: (identifier))
+      (type_parameter
+        name: (identifier)))
+    (type_parameter_constraints_clause
+      (identifier)
+      (type_parameter_constraint
+        type: (identifier))
+      (type_parameter_constraint
+        (constructor_constraint))
+      (type_parameter_constraint))
+    (type_parameter_constraints_clause
+      (identifier)
+      (type_parameter_constraint))
+    body: (declaration_list))
+  (class_declaration
+    name: (identifier)
+    (type_parameter_list
+      (type_parameter
+        name: (identifier)))
+    (type_parameter_constraints_clause
+      (identifier)
+      (type_parameter_constraint
+        type: (identifier)))
+    body: (declaration_list))
+  (class_declaration
+    name: (identifier)
+    (type_parameter_list
+      (type_parameter
+        name: (identifier)))
+    (type_parameter_constraints_clause
+      (identifier)
+      (type_parameter_constraint
+        type: (qualified_name
+          qualifier: (identifier)
+          name: (identifier))))
+    body: (declaration_list)))

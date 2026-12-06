@@ -34,6 +34,9 @@ enum TokenType {
     DOCUMENTATION_COMMENT_TEXT,
     DOCUMENTATION_COMMENT_CONTINUE,
     DOCUMENTATION_COMMENT_END,
+    PREPROC_INVALID_TEXT,
+    PREPROC_UNEXPECTED_TEXT,
+    PREPROC_LINE_END,
 };
 
 typedef enum {
@@ -678,6 +681,46 @@ static int scan_preproc_else(TSLexer *lexer) {
 
 static inline bool is_directive_line_end(int32_t c) { return is_line_break(c); }
 
+// The directive names the grammar parses after `#`. `elif` and `else` are not among them: the
+// scanner takes those lines whole (PREPROC_ELSE) when they end the first branch of an `#if`.
+static const char *const DIRECTIVE_NAMES[] = {
+    "if", "endif", "region", "endregion", "line", "pragma", "nullable",
+    "error", "warning", "define", "undef", NULL,
+};
+
+// After `#`, a line whose name is not a directive: the rest of the line, from that name to its
+// last non-blank character. Without it, the directive extra would stop part way through at an
+// ERROR, and an incremental reparse can recover from that differently than a fresh parse (#495).
+// `#:` is left to `ignored_directive`. 1: token found. 0: only blanks skipped, before a line end.
+// -1: no token.
+static int scan_preproc_invalid_text(TSLexer *lexer) {
+    while (lexer->lookahead == ' ' || lexer->lookahead == '\t' || lexer->lookahead == '\f' ||
+           lexer->lookahead == '\v') {
+        skip(lexer);
+    }
+    if (lexer->eof(lexer) || is_directive_line_end(lexer->lookahead)) return 0;
+    if (lexer->lookahead == ':') return -1;
+    char word[10];
+    size_t n = 0;
+    while (is_id_continue(lexer->lookahead)) {
+        if (n < sizeof word) word[n] = (char)lexer->lookahead;
+        n++;
+        advance(lexer);
+    }
+    for (const char *const *name = DIRECTIVE_NAMES; *name; name++) {
+        if (buf_equals(word, n, *name)) return -1;
+    }
+    if (n == 0) advance(lexer);
+    lexer->mark_end(lexer);
+    while (!lexer->eof(lexer) && !is_directive_line_end(lexer->lookahead)) {
+        bool blank = iswspace(lexer->lookahead);
+        advance(lexer);
+        if (!blank) lexer->mark_end(lexer);
+    }
+    lexer->result_symbol = PREPROC_INVALID_TEXT;
+    return 1;
+}
+
 // The rest of a directive line, from its first non-blank character to its last.
 // C# has no delimited comment on a directive line, so `/*` is ordinary text
 // here. A `//` at the start is left to the internal lexer as a `comment`.
@@ -824,6 +867,25 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
                      valid_symbols[INTERPOLATION_OPEN_BRACE] || valid_symbols[INTERPOLATION_CLOSE_BRACE] ||
                      valid_symbols[INTERPOLATION_STRING_CONTENT];
 
+    // A `#` alone on its line falls through to its newline.
+    if (valid_symbols[PREPROC_INVALID_TEXT] && !error_recovery) {
+        int found = scan_preproc_invalid_text(lexer);
+        if (found != 0) return found > 0;
+    }
+
+    // Where an `#if` condition still needs an operand or `)`, nothing at the end of the line.
+    if (valid_symbols[PREPROC_LINE_END] && !error_recovery) {
+        while (lexer->lookahead == ' ' || lexer->lookahead == '\t' || lexer->lookahead == '\f' ||
+               lexer->lookahead == '\v') {
+            skip(lexer);
+        }
+        if (lexer->eof(lexer) || is_line_break(lexer->lookahead)) {
+            lexer->mark_end(lexer);
+            lexer->result_symbol = PREPROC_LINE_END;
+            return true;
+        }
+    }
+
     // A `<` that can only be less-than: see `type_argument_list_is_ruled_out`. Any other `<` is
     // left to the grammar. Not where the zero-width OPT_SEMI is due (it comes first), and
     // whitespace is skipped only outside string holes, whose closing brace token takes the
@@ -863,6 +925,25 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
                 lexer->result_symbol = PREPROC_NEWLINE;
             }
             return true;
+        }
+        // Text the `#if` condition or `#endif` can't take: anything but a `//` comment and, after
+        // a condition, an operator or `)`.
+        if (valid_symbols[PREPROC_UNEXPECTED_TEXT] && !lexer->eof(lexer) && !is_line_break(lexer->lookahead)) {
+            int32_t c = lexer->lookahead;
+            bool may_continue = valid_symbols[PREPROC_IF_NEWLINE] &&
+                                (c == '&' || c == '|' || c == '=' || c == '!' || c == ')');
+            if (!may_continue) {
+                advance(lexer);
+                if (c == '/' && lexer->lookahead == '/') return false;
+                lexer->mark_end(lexer);
+                while (!lexer->eof(lexer) && !is_directive_line_end(lexer->lookahead)) {
+                    bool blank = iswspace(lexer->lookahead);
+                    advance(lexer);
+                    if (!blank) lexer->mark_end(lexer);
+                }
+                lexer->result_symbol = PREPROC_UNEXPECTED_TEXT;
+                return true;
+            }
         }
         if (!valid_symbols[PREPROC_ARG] && !valid_symbols[PREPROC_TRAILING_TEXT] &&
             !valid_symbols[PREPROC_PRAGMA_TEXT] && !valid_symbols[PREPROC_PRAGMA_WARNING_TEXT]) {

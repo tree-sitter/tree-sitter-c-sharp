@@ -486,10 +486,12 @@ export default grammar({
 
     // C# 15 union types.
     // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/proposals/csharp-15.0/unions
+    // Unlike the proposal's grammar, Roslyn permits an omitted case list.
+    // See UnionParsingTests.Union_10; partial declarations can also omit repeated cases.
     //
     //   union_declaration
     //     : attributes? struct_modifier* 'partial'? 'union' identifier type_parameter_list?
-    //       '(' case_types ')' struct_interfaces? type_parameter_constraints_clause*
+    //       ('(' case_types ')')? struct_interfaces? type_parameter_constraints_clause*
     //       ('{' struct_member_declaration* '}' | ';')
     union_declaration: $ => prec.dynamic(1, seq(
       repeat($.attribute_list),
@@ -497,7 +499,7 @@ export default grammar({
       'union',
       field('name', $.identifier),
       optional(field('type_parameters', $.type_parameter_list)),
-      field('cases', $.union_case_list),
+      optional(field('cases', $.union_case_list)),
       optional($.base_list),
       repeat($.type_parameter_constraints_clause),
       $._declaration_list_body,

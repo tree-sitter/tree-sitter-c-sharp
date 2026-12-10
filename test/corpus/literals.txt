@@ -419,21 +419,32 @@ var s = $$"""
         type: (predefined_type)
         (variable_declarator
           name: (identifier)
-          (verbatim_string_literal)))))
+          (verbatim_string_literal
+            (string_literal_content))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
         type: (predefined_type)
         (variable_declarator
           name: (identifier)
-          (verbatim_string_literal)))))
+          (verbatim_string_literal
+            (string_literal_content)
+            (escape_sequence)
+            (string_literal_content)
+            (escape_sequence)
+            (string_literal_content)
+            (escape_sequence)
+            (string_literal_content)
+            (escape_sequence)
+            (string_literal_content))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
         type: (identifier)
         (variable_declarator
           name: (identifier)
-          (verbatim_string_literal)))))
+          (verbatim_string_literal
+            (string_literal_content))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -462,7 +473,8 @@ var s = $$"""
         type: (predefined_type)
         (variable_declarator
           name: (identifier)
-          (verbatim_string_literal)))))
+          (verbatim_string_literal
+            (string_literal_content))))))
   (comment)
   (global_statement
     (local_declaration_statement
@@ -488,14 +500,18 @@ var s = $$"""
         type: (implicit_type)
         (variable_declarator
           name: (identifier)
-          (verbatim_string_literal)))))
+          (verbatim_string_literal
+            (string_literal_content)
+            (string_literal_encoding))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
         type: (implicit_type)
         (variable_declarator
           name: (identifier)
-          (verbatim_string_literal)))))
+          (verbatim_string_literal
+            (string_literal_content)
+            (string_literal_encoding))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -1076,3 +1092,86 @@ var f = $"""{a}""{b}""";
               (identifier)
               (interpolation_brace))
             (interpolation_quote)))))))
+
+================================================================================
+Raw interpolated string with braces next to a hole
+================================================================================
+
+var a = $$"""The point {{{X}}, {{Y}}} is { near }""";
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (interpolated_string_expression
+            (interpolation_start)
+            (interpolation_quote)
+            (string_content)
+            (string_content)
+            (interpolation
+              (interpolation_brace)
+              (identifier)
+              (interpolation_brace))
+            (string_content)
+            (interpolation
+              (interpolation_brace)
+              (identifier)
+              (interpolation_brace))
+            (string_content)
+            (interpolation_quote)))))))
+
+================================================================================
+Empty regular interpolated string
+================================================================================
+
+var s = $"";
+var t = @$"";
+class C { string M() => $""; }
+var u = $"" + $"x";
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (interpolated_string_expression
+            (interpolation_start))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (interpolated_string_expression
+            (interpolation_start))))))
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (arrow_expression_clause
+          (interpolated_string_expression
+            (interpolation_start))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (binary_expression
+            left: (interpolated_string_expression
+              (interpolation_start))
+            right: (interpolated_string_expression
+              (interpolation_start)
+              (string_content))))))))

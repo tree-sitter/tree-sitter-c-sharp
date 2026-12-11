@@ -63,6 +63,8 @@ export default grammar({
     [$.union_declaration, $._reserved_identifier],
     // C# 15: `unsafe (int, int) Local()` (modifier) vs. `unsafe(expr)`.
     [$.modifier, $.unsafe_expression],
+    // `unsafe ~C()` (destructor modifier) vs. `unsafe` before another member.
+    [$.modifier, $.destructor_declaration],
     // C# 15: `[with(...), ...]` (with_element) vs. an identifier named `with`.
     [$.with_element, $._reserved_identifier],
 
@@ -736,7 +738,10 @@ export default grammar({
 
     destructor_declaration: $ => seq(
       repeat($.attribute_list),
-      optional('extern'),
+      optional(choice(
+        seq('extern', optional(alias('unsafe', $.modifier))),
+        seq(alias('unsafe', $.modifier), optional('extern')),
+      )),
       '~',
       field('name', $.identifier),
       field('parameters', $.parameter_list),

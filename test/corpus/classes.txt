@@ -818,3 +818,44 @@ class allows<allows> where allows : allows.Inner {}
           qualifier: (identifier)
           name: (identifier))))
     body: (declaration_list)))
+
+================================================================================
+Unsafe destructors
+================================================================================
+
+class C { unsafe ~C() {} }
+class D { unsafe extern ~D(); }
+class E { extern unsafe ~E(); }
+class F { extern ~F(); }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (destructor_declaration
+        (modifier)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (block))))
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (destructor_declaration
+        (modifier)
+        name: (identifier)
+        parameters: (parameter_list))))
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (destructor_declaration
+        (modifier)
+        name: (identifier)
+        parameters: (parameter_list))))
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (destructor_declaration
+        name: (identifier)
+        parameters: (parameter_list)))))

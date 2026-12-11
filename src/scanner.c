@@ -1203,7 +1203,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
 
             if (quote_count == current_interpolation->quote_count) {
                 lexer->result_symbol = INTERPOLATION_END_QUOTE;
-                array_pop(&scanner->interpolation_stack);
+                (void)array_pop(&scanner->interpolation_stack);
                 return true;
             }
 
@@ -1216,7 +1216,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             advance(lexer);
             if (!is_verbatim(current_interpolation) || lexer->lookahead != '"') {
                 lexer->result_symbol = INTERPOLATION_END_QUOTE;
-                array_pop(&scanner->interpolation_stack);
+                (void)array_pop(&scanner->interpolation_stack);
                 return true;
             }
             // `""` in a verbatim string is an escaped quote: both quotes are string content.

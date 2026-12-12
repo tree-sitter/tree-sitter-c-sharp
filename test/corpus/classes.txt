@@ -859,3 +859,192 @@ class F { extern ~F(); }
       (destructor_declaration
         name: (identifier)
         parameters: (parameter_list)))))
+
+================================================================================
+Methods with extern and unsafe in either order
+================================================================================
+
+class C {
+  extern unsafe void M();
+  [System.Obsolete] extern unsafe void N();
+  unsafe extern void P();
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        (modifier)
+        (modifier)
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list))
+      (method_declaration
+        (attribute_list
+          (attribute
+            name: (qualified_name
+              qualifier: (identifier)
+              name: (identifier))))
+        (modifier)
+        (modifier)
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list))
+      (method_declaration
+        (modifier)
+        (modifier)
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)))))
+
+================================================================================
+Constructors with extern and unsafe in either order
+================================================================================
+
+class C { extern unsafe C(); }
+class D { unsafe extern D(); }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (constructor_declaration
+        (modifier)
+        (modifier)
+        name: (identifier)
+        parameters: (parameter_list))))
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (constructor_declaration
+        (modifier)
+        (modifier)
+        name: (identifier)
+        parameters: (parameter_list)))))
+
+================================================================================
+Unsafe destructor with a parameter
+================================================================================
+
+class C { unsafe ~C(int x) {} }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (destructor_declaration
+        (modifier)
+        name: (identifier)
+        parameters: (parameter_list
+          (ERROR))
+        body: (block)))))
+
+================================================================================
+Extern unsafe destructor with a parameter
+================================================================================
+
+class C { extern unsafe ~C(int x); }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (destructor_declaration
+        (modifier)
+        name: (identifier)
+        parameters: (parameter_list
+          (ERROR))))))
+
+================================================================================
+Unsafe extern destructor with a parameter
+================================================================================
+
+class C { unsafe extern ~C(int x); }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (destructor_declaration
+        (modifier)
+        name: (identifier)
+        parameters: (parameter_list
+          (ERROR))))))
+
+================================================================================
+Recovery after a destructor parameter
+================================================================================
+
+class C { unsafe ~C(n) {} public static int M(int x) => ~~x; }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (destructor_declaration
+        (modifier)
+        name: (identifier)
+        parameters: (parameter_list
+          (ERROR))
+        body: (block))
+      (method_declaration
+        (modifier)
+        (modifier)
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        body: (arrow_expression_clause
+          (prefix_unary_expression
+            (prefix_unary_expression
+              (identifier))))))))
+
+================================================================================
+Plain destructor with a parameter
+================================================================================
+
+class C { ~C(int x) {} }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (destructor_declaration
+        name: (identifier)
+        parameters: (parameter_list
+          (ERROR))
+        body: (block)))))
+
+================================================================================
+Extern destructor with a parameter
+================================================================================
+
+class C { extern ~C(int x); }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (destructor_declaration
+        name: (identifier)
+        parameters: (parameter_list
+          (ERROR))))))

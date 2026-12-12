@@ -86,29 +86,33 @@
       }
     },
     "extern_alias_directive": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "STRING",
-          "value": "extern"
-        },
-        {
-          "type": "STRING",
-          "value": "alias"
-        },
-        {
-          "type": "FIELD",
-          "name": "name",
-          "content": {
-            "type": "SYMBOL",
-            "name": "identifier"
+      "type": "PREC",
+      "value": 1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "STRING",
+            "value": "extern"
+          },
+          {
+            "type": "STRING",
+            "value": "alias"
+          },
+          {
+            "type": "FIELD",
+            "name": "name",
+            "content": {
+              "type": "SYMBOL",
+              "name": "identifier"
+            }
+          },
+          {
+            "type": "STRING",
+            "value": ";"
           }
-        },
-        {
-          "type": "STRING",
-          "value": ";"
-        }
-      ]
+        ]
+      }
     },
     "using_directive": {
       "type": "SEQ",
@@ -1522,6 +1526,10 @@
       "members": [
         {
           "type": "STRING",
+          "value": "extern"
+        },
+        {
+          "type": "STRING",
           "value": "unsafe"
         },
         {
@@ -1545,10 +1553,6 @@
               {
                 "type": "STRING",
                 "value": "const"
-              },
-              {
-                "type": "STRING",
-                "value": "extern"
               },
               {
                 "type": "STRING",
@@ -2603,8 +2607,13 @@
           "type": "FIELD",
           "name": "parameters",
           "content": {
-            "type": "SYMBOL",
-            "name": "parameter_list"
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_empty_parameter_list"
+            },
+            "named": true,
+            "value": "parameter_list"
           }
         },
         {
@@ -3143,6 +3152,19 @@
           }
         ]
       }
+    },
+    "_empty_parameter_list": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "("
+        },
+        {
+          "type": "STRING",
+          "value": ")"
+        }
+      ]
     },
     "parameter_list": {
       "type": "SEQ",

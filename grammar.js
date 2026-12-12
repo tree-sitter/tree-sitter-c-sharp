@@ -63,7 +63,7 @@ export default grammar({
     [$.union_declaration, $._reserved_identifier],
     // C# 15: `unsafe (int, int) Local()` (modifier) vs. `unsafe(expr)`.
     [$.modifier, $.unsafe_expression],
-    // `unsafe ~C()` (destructor modifier) vs. `unsafe` before another member.
+    // Both `extern unsafe` and `unsafe extern` can also introduce ordinary members.
     [$.modifier, $.destructor_declaration],
     // C# 15: `[with(...), ...]` (with_element) vs. an identifier named `with`.
     [$.with_element, $._reserved_identifier],
@@ -274,7 +274,7 @@ export default grammar({
 
     global_statement: $ => prec(1, $.statement),
 
-    extern_alias_directive: $ => seq('extern', 'alias', field('name', $.identifier), ';'),
+    extern_alias_directive: $ => prec(1, seq('extern', 'alias', field('name', $.identifier), ';')),
 
     using_directive: $ => seq(
       optional('global'),
@@ -525,15 +525,14 @@ export default grammar({
     ),
 
     modifier: _ => choice(
-      // Outside prec.right so the `unsafe (` shift/reduce stays a GLR
-      // conflict with C# 15 `unsafe_expression` (see conflicts).
+      // Keep both orders ambiguous until `~`; `unsafe (` also starts an unsafe_expression.
+      'extern',
       'unsafe',
       prec.right(choice(
         'abstract',
         'async',
         'closed', // C# 15 closed hierarchies (contextual)
         'const',
-        'extern',
         'file',
         'fixed',
         'internal',
@@ -744,7 +743,7 @@ export default grammar({
       )),
       '~',
       field('name', $.identifier),
-      field('parameters', $.parameter_list),
+      field('parameters', alias($._empty_parameter_list, $.parameter_list)),
       $._function_body,
     ),
 
@@ -836,6 +835,8 @@ export default grammar({
       $._name,
       '.',
     )),
+
+    _empty_parameter_list: _ => seq('(', ')'),
 
     parameter_list: $ => seq(
       '(',

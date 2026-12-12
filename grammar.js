@@ -63,6 +63,8 @@ export default grammar({
     [$.union_declaration, $._reserved_identifier],
     // C# 15: `unsafe (int, int) Local()` (modifier) vs. `unsafe(expr)`.
     [$.modifier, $.unsafe_expression],
+    // Both `extern unsafe` and `unsafe extern` can also introduce ordinary members.
+    [$.modifier, $.destructor_declaration],
     // C# 15: `[with(...), ...]` (with_element) vs. an identifier named `with`.
     [$.with_element, $._reserved_identifier],
 
@@ -196,6 +198,8 @@ export default grammar({
     $._preproc_unexpected_text,
     // Nothing, at the end of an `#if` line, where its condition still needs an operand or `)`.
     $._preproc_line_end,
+    $._destructor_if,
+    $._destructor_endif,
   ],
 
   extras: $ => [
@@ -272,7 +276,7 @@ export default grammar({
 
     global_statement: $ => prec(1, $.statement),
 
-    extern_alias_directive: $ => seq('extern', 'alias', field('name', $.identifier), ';'),
+    extern_alias_directive: $ => prec(1, seq('extern', 'alias', field('name', $.identifier), ';')),
 
     using_directive: $ => seq(
       optional('global'),
@@ -523,15 +527,14 @@ export default grammar({
     ),
 
     modifier: _ => choice(
-      // Outside prec.right so the `unsafe (` shift/reduce stays a GLR
-      // conflict with C# 15 `unsafe_expression` (see conflicts).
+      // Keep both orders ambiguous until `~`; `unsafe (` also starts an unsafe_expression.
+      'extern',
       'unsafe',
       prec.right(choice(
         'abstract',
         'async',
         'closed', // C# 15 closed hierarchies (contextual)
         'const',
-        'extern',
         'file',
         'fixed',
         'internal',
@@ -736,10 +739,23 @@ export default grammar({
 
     destructor_declaration: $ => seq(
       repeat($.attribute_list),
-      optional('extern'),
-      '~',
-      field('name', $.identifier),
-      field('parameters', $.parameter_list),
+      choice(
+        seq(
+          optional('extern'),
+          '~',
+          field('name', $.identifier),
+          field('parameters', $.parameter_list),
+        ),
+        seq(
+          choice(
+            seq('extern', alias('unsafe', $.modifier)),
+            seq(alias('unsafe', $.modifier), optional('extern')),
+          ),
+          '~',
+          field('name', $.identifier),
+          field('parameters', alias($._unsafe_destructor_parameters, $.parameter_list)),
+        ),
+      ),
       $._function_body,
     ),
 
@@ -831,6 +847,16 @@ export default grammar({
       $._name,
       '.',
     )),
+
+    _unsafe_destructor_parameters: $ => seq(
+      '(',
+      repeat(seq(
+        $._destructor_if,
+        sep(choice($.parameter, $._parameter_array), ','),
+        $._destructor_endif,
+      )),
+      ')',
+    ),
 
     parameter_list: $ => seq(
       '(',

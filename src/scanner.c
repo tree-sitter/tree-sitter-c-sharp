@@ -37,6 +37,8 @@ enum TokenType {
     PREPROC_INVALID_TEXT,
     PREPROC_UNEXPECTED_TEXT,
     PREPROC_LINE_END,
+    DESTRUCTOR_IF,
+    DESTRUCTOR_ENDIF,
 };
 
 typedef enum {
@@ -634,7 +636,7 @@ static void advance_line(TSLexer *lexer) {
 }
 
 // 1: token found. 0: no '#' (only blanks skipped). -1: read past a '#' without a token.
-static int scan_preproc_else(TSLexer *lexer) {
+static int scan_preproc_conditional(TSLexer *lexer, const bool *valid_symbols) {
     // Only at the first non-blank character of a line.
     bool saw_newline = false;
     uint32_t blanks = 0;
@@ -651,8 +653,19 @@ static int scan_preproc_else(TSLexer *lexer) {
     if (lexer->lookahead != '#') return 0;
     if (!saw_newline && lexer->get_column(lexer) != blanks) return -1;
 
+    lexer->mark_end(lexer);
     char word[8];
     size_t n = read_directive_word(lexer, word, sizeof word);
+    // Zero-width markers keep directives as extras and limit parameter syntax to
+    // the branch the compiler may skip. In recovery all symbols are valid.
+    if (!valid_symbols[OPT_SEMI] && valid_symbols[DESTRUCTOR_IF] && buf_equals(word, n, "if")) {
+        lexer->result_symbol = DESTRUCTOR_IF;
+        return 1;
+    }
+    if (!valid_symbols[OPT_SEMI] && valid_symbols[DESTRUCTOR_ENDIF] && buf_equals(word, n, "endif")) {
+        lexer->result_symbol = DESTRUCTOR_ENDIF;
+        return 1;
+    }
     if (!buf_equals(word, n, "elif") && !buf_equals(word, n, "else")) return -1;
 
     advance_line(lexer);
@@ -957,7 +970,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     // string, whose content the grammar lexes itself: an `#else` line there is text.
     if (valid_symbols[PREPROC_ELSE] &&
         (error_recovery || (!in_string && !valid_symbols[OPT_SEMI] && !valid_symbols[SKIPPED_TEXT_NEVER]))) {
-        int found = scan_preproc_else(lexer);
+        int found = scan_preproc_conditional(lexer, valid_symbols);
         if (found > 0) return true;
         if (found < 0) return false;
     }

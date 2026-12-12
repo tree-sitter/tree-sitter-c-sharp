@@ -198,6 +198,8 @@ export default grammar({
     $._preproc_unexpected_text,
     // Nothing, at the end of an `#if` line, where its condition still needs an operand or `)`.
     $._preproc_line_end,
+    $._destructor_if,
+    $._destructor_endif,
   ],
 
   extras: $ => [
@@ -737,13 +739,23 @@ export default grammar({
 
     destructor_declaration: $ => seq(
       repeat($.attribute_list),
-      optional(choice(
-        seq('extern', optional(alias('unsafe', $.modifier))),
-        seq(alias('unsafe', $.modifier), optional('extern')),
-      )),
-      '~',
-      field('name', $.identifier),
-      field('parameters', alias($._empty_parameter_list, $.parameter_list)),
+      choice(
+        seq(
+          optional('extern'),
+          '~',
+          field('name', $.identifier),
+          field('parameters', $.parameter_list),
+        ),
+        seq(
+          choice(
+            seq('extern', alias('unsafe', $.modifier)),
+            seq(alias('unsafe', $.modifier), optional('extern')),
+          ),
+          '~',
+          field('name', $.identifier),
+          field('parameters', alias($._unsafe_destructor_parameters, $.parameter_list)),
+        ),
+      ),
       $._function_body,
     ),
 
@@ -836,7 +848,15 @@ export default grammar({
       '.',
     )),
 
-    _empty_parameter_list: _ => seq('(', ')'),
+    _unsafe_destructor_parameters: $ => seq(
+      '(',
+      repeat(seq(
+        $._destructor_if,
+        sep(choice($.parameter, $._parameter_array), ','),
+        $._destructor_endif,
+      )),
+      ')',
+    ),
 
     parameter_list: $ => seq(
       '(',

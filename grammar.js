@@ -196,10 +196,13 @@ export default grammar({
     $._preproc_unexpected_text,
     // Nothing, at the end of an `#if` line, where its condition still needs an operand or `)`.
     $._preproc_line_end,
+    // Never returned. When a name can end the type after `as` or `is`, leave
+    // its type arguments to the grammar even before an operator.
+    $._type_operand_end,
   ],
 
   extras: $ => [
-    /[\s\u00A0\uFEFF\u3000\u0085\u2028\u2029]+/,
+    /[\s\p{Zs}\uFEFF\u0085\u2028\u2029]+/,
     $.comment,
     $.documentation_comment,
     $._preproc_directive,
@@ -1942,7 +1945,10 @@ export default grammar({
     as_expression: $ => prec(PREC.REL, seq(
       field('left', $.expression),
       field('operator', 'as'),
-      field('right', $.type),
+      choice(
+        field('right', $.type),
+        seq(field('right', $._name), $._type_operand_end),
+      ),
     )),
 
     // Outranks a constant pattern so that `x is A`, `x is A.B` and `x is A<T>` are
@@ -1950,7 +1956,10 @@ export default grammar({
     is_expression: $ => prec(PREC.REL, prec.dynamic(1, seq(
       field('left', $.expression),
       field('operator', 'is'),
-      field('right', $.type),
+      choice(
+        field('right', $.type),
+        seq(field('right', $._name), $._type_operand_end),
+      ),
     ))),
 
     is_pattern_expression: $ => prec(PREC.REL, seq(

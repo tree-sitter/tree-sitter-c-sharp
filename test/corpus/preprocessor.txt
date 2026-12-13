@@ -1913,3 +1913,88 @@ int c;
           (variable_declarator
             (identifier))))
       (preproc_endif))))
+
+================================================================================
+Nonbreaking space before a skipped branch terminator
+================================================================================
+
+#if A
+#else
+ignored
+ #endif
+class Tail {}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_if
+    condition: (identifier))
+  (preproc_else)
+  (preproc_endif)
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list)))
+
+================================================================================
+Bare CR ends directive lines and skipped text
+================================================================================
+
+#if A#elseignored#endifclass Tail {}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_if
+    condition: (identifier))
+  (preproc_else)
+  (preproc_endif)
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list)))
+
+================================================================================
+Orphan else and elif preserve subsequent declarations
+================================================================================
+
+#else
+class One {}
+#elif X
+class Two {}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_invalid
+    content: (preproc_arg))
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list))
+  (preproc_invalid
+    content: (preproc_arg))
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list)))
+
+================================================================================
+Nested skipped directives with Unicode indentation
+================================================================================
+
+#if A
+ #elif B
+ #if C
+ignored
+ #endif
+ignored
+ #endif
+class Tail {}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_if
+    condition: (identifier))
+  (preproc_else)
+  (preproc_endif)
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list)))

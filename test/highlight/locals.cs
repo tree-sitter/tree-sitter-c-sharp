@@ -37,3 +37,12 @@ class Locals
                 //     ^ variable
     }
 }
+
+union Result<T>(T, int);
+
+class AfterUnion
+{
+    int T;
+    int Read() => T;
+    //            ^ variable
+}

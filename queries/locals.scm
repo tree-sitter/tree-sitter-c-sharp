@@ -31,6 +31,7 @@
   (class_declaration)
   (struct_declaration)
   (record_declaration)
+  (union_declaration)
   (interface_declaration)
   (delegate_declaration)
   (extension_declaration)

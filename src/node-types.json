@@ -2347,6 +2347,10 @@
         {
           "type": "attribute_list",
           "named": true
+        },
+        {
+          "type": "modifier",
+          "named": true
         }
       ]
     }
@@ -4572,11 +4576,35 @@
           "named": true
         },
         {
+          "type": "default_expression",
+          "named": true
+        },
+        {
           "type": "expression",
           "named": true
         },
         {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "invocation_expression",
+          "named": true
+        },
+        {
+          "type": "literal",
+          "named": true
+        },
+        {
+          "type": "member_access_expression",
+          "named": true
+        },
+        {
           "type": "modifier",
+          "named": true
+        },
+        {
+          "type": "parenthesized_expression",
           "named": true
         }
       ]

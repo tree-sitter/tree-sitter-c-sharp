@@ -6168,3 +6168,163 @@ class A {
                         (identifier))
                       alternative: (ref_expression
                         (identifier)))))))))))))
+
+================================================================================
+Generic types after as before an operator
+================================================================================
+
+x = o as Box<int> > limit;
+y = o as Box<T> + "!";
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (as_expression
+            left: (identifier)
+            right: (generic_name
+              (identifier)
+              (type_argument_list
+                (predefined_type))))
+          right: (identifier)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (as_expression
+            left: (identifier)
+            right: (generic_name
+              (identifier)
+              (type_argument_list
+                (identifier))))
+          right: (string_literal
+            (string_literal_content)))))))
+
+================================================================================
+Indexed operands in a comparison with a shift
+================================================================================
+
+x = a < arr[0] >> 1;
+y = a < arr[i+1] >> 1;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (identifier)
+          right: (binary_expression
+            left: (element_access_expression
+              expression: (identifier)
+              subscript: (bracketed_argument_list
+                (argument
+                  (integer_literal))))
+            right: (integer_literal))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (identifier)
+          right: (binary_expression
+            left: (element_access_expression
+              expression: (identifier)
+              subscript: (bracketed_argument_list
+                (argument
+                  (binary_expression
+                    left: (identifier)
+                    right: (integer_literal)))))
+            right: (integer_literal)))))))
+
+================================================================================
+Comparison precedence around a shift
+================================================================================
+
+x = a + b < x >> c;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (binary_expression
+            left: (identifier)
+            right: (identifier))
+          right: (binary_expression
+            left: (identifier)
+            right: (identifier)))))))
+
+================================================================================
+Generic type operands and array ranks stay types
+================================================================================
+
+x = o is Box<int> > limit;
+y = o as N.Box<T> > limit;
+F<int[,], T[]>();
+F<delegate* unmanaged[Cdecl]<int, void>>();
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (is_expression
+            left: (identifier)
+            right: (generic_name
+              (identifier)
+              (type_argument_list
+                (predefined_type))))
+          right: (identifier)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (as_expression
+            left: (identifier)
+            right: (qualified_name
+              qualifier: (identifier)
+              name: (generic_name
+                (identifier)
+                (type_argument_list
+                  (identifier)))))
+          right: (identifier)))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (generic_name
+          (identifier)
+          (type_argument_list
+            (array_type
+              type: (predefined_type)
+              rank: (array_rank_specifier))
+            (array_type
+              type: (identifier)
+              rank: (array_rank_specifier))))
+        arguments: (argument_list))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (generic_name
+          (identifier)
+          (type_argument_list
+            (function_pointer_type
+              (calling_convention)
+              (function_pointer_parameter
+                type: (predefined_type))
+              returns: (predefined_type))))
+        arguments: (argument_list)))))

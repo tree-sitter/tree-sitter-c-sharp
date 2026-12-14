@@ -63,6 +63,8 @@ export default grammar({
     [$._union_head, $._reserved_identifier],
     // C# 15: `unsafe (int, int) Local()` (modifier) vs. `unsafe(expr)`.
     [$.modifier, $.unsafe_expression],
+    // Both `extern unsafe` and `unsafe extern` can also introduce ordinary members.
+    [$.modifier, $.destructor_declaration],
     // C# 15: `[with(...), ...]` (with_element) vs. an identifier named `with`.
     [$.with_element, $._reserved_identifier],
 
@@ -110,6 +112,7 @@ export default grammar({
     [$._reserved_identifier, $.implicit_type, $.var_pattern],
     [$._reserved_identifier, $.type_parameter_constraint],
     [$._reserved_identifier, $.parameter, $.scoped_type],
+    [$._reserved_identifier, $._conditional_parameter, $.scoped_type],
     [$._reserved_identifier, $.parameter],
     [$._record_declaration_initializer, $._reserved_identifier],
     [$._simple_name, $.parameter],
@@ -199,6 +202,9 @@ export default grammar({
     // Never returned. When a name can end the type after `as` or `is`, leave
     // its type arguments to the grammar even before an operator.
     $._type_operand_end,
+    // Zero-width markers before directives inside an unsafe finalizer parameter list.
+    $._destructor_if,
+    $._destructor_endif,
   ],
 
   extras: $ => [
@@ -275,7 +281,7 @@ export default grammar({
 
     global_statement: $ => prec(1, $.statement),
 
-    extern_alias_directive: $ => seq('extern', 'alias', field('name', $.identifier), ';'),
+    extern_alias_directive: $ => prec(1, seq('extern', 'alias', field('name', $.identifier), ';')),
 
     using_directive: $ => seq(
       optional('global'),
@@ -534,15 +540,14 @@ export default grammar({
     ),
 
     modifier: _ => choice(
-      // Outside prec.right so the `unsafe (` shift/reduce stays a GLR
-      // conflict with C# 15 `unsafe_expression` (see conflicts).
+      // Keep both orders ambiguous until `~`; `unsafe (` also starts an unsafe_expression.
+      'extern',
       'unsafe',
       prec.right(choice(
         'abstract',
         'async',
         'closed', // C# 15 closed hierarchies (contextual)
         'const',
-        'extern',
         'file',
         'fixed',
         'internal',
@@ -747,10 +752,23 @@ export default grammar({
 
     destructor_declaration: $ => seq(
       repeat($.attribute_list),
-      optional('extern'),
-      '~',
-      field('name', $.identifier),
-      field('parameters', $.parameter_list),
+      choice(
+        seq(
+          optional('extern'),
+          '~',
+          field('name', $.identifier),
+          field('parameters', $.parameter_list),
+        ),
+        seq(
+          choice(
+            seq('extern', alias('unsafe', $.modifier)),
+            seq(alias('unsafe', $.modifier), optional('extern')),
+          ),
+          '~',
+          field('name', $.identifier),
+          field('parameters', alias($._unsafe_destructor_parameters, $.parameter_list)),
+        ),
+      ),
       $._function_body,
     ),
 
@@ -841,6 +859,20 @@ export default grammar({
       '.',
     )),
 
+    // Unsafe finalizers require empty parentheses. A conditional branch can
+    // contain parameters that the compiler skips. Limit their defaults to
+    // common forms: a full expression before _destructor_endif duplicates
+    // hundreds of expression states.
+    _unsafe_destructor_parameters: $ => seq(
+      '(',
+      repeat(seq(
+        $._destructor_if,
+        sep(choice(alias($._conditional_parameter, $.parameter), $._parameter_array), ','),
+        $._destructor_endif,
+      )),
+      ')',
+    ),
+
     parameter_list: $ => seq(
       '(',
       sep(choice($.parameter, $._parameter_array), ','),
@@ -857,12 +889,19 @@ export default grammar({
       field('type', $.type),
     ),
 
-    parameter: $ => seq(
-      repeat($.attribute_list),
-      optional($._parameter_type_with_modifiers),
-      field('name', $.identifier),
-      optional($._variable_initializer),
+    _conditional_parameter: $ => seq(
+      parameterDeclaration($),
+      optional(seq('=', choice(
+        $.literal,
+        $.identifier,
+        $.default_expression,
+        $.member_access_expression,
+        $.invocation_expression,
+        $.parenthesized_expression,
+      ))),
     ),
+
+    parameter: $ => seq(parameterDeclaration($), optional($._variable_initializer)),
 
     _parameter_array: $ => seq(
       repeat($.attribute_list),
@@ -2805,6 +2844,19 @@ export default grammar({
     )),
   },
 });
+
+/**
+ * @param {GrammarSymbols<string>} $
+ *
+ * @returns {SeqRule}
+ */
+function parameterDeclaration($) {
+  return seq(
+    repeat($.attribute_list),
+    optional($._parameter_type_with_modifiers),
+    field('name', $.identifier),
+  );
+}
 
 /**
  * Creates an argument, which may declare a variable after `out`

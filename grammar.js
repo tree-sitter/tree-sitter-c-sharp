@@ -60,7 +60,7 @@ export default grammar({
     // non-lvalue contexts. Tree-sitter needs GLR for the decision.
     [$.lvalue_expression, $.non_lvalue_expression],
     // C# 15: `union` is contextual — `union Pet(...)` vs. an identifier named `union`.
-    [$.union_declaration, $._reserved_identifier],
+    [$._union_head, $._reserved_identifier],
     // C# 15: `unsafe (int, int) Local()` (modifier) vs. `unsafe(expr)`.
     [$.modifier, $.unsafe_expression],
     // C# 15: `[with(...), ...]` (with_element) vs. an identifier named `with`.
@@ -466,9 +466,7 @@ export default grammar({
       repeat($.modifier),
       'delegate',
       field('type', $.type),
-      field('name', $.identifier),
-      field('type_parameters', optional($.type_parameter_list)),
-      field('parameters', $.parameter_list),
+      $._method_signature,
     ),
 
     record_declaration: $ => seq(
@@ -499,14 +497,24 @@ export default grammar({
     union_declaration: $ => prec.dynamic(1, seq(
       repeat($.attribute_list),
       repeat($.modifier),
+      $._union_head,
+      $._union_body,
+    )),
+
+    // Keep the optional parts on either side of the case list in separate
+    // rules so the parser does not need a state for every combination.
+    _union_head: $ => seq(
       'union',
       field('name', $.identifier),
       optional(field('type_parameters', $.type_parameter_list)),
       optional(field('cases', $.union_case_list)),
+    ),
+
+    _union_body: $ => seq(
       optional($.base_list),
       repeat($.type_parameter_constraints_clause),
       $._declaration_list_body,
-    )),
+    ),
 
     union_case_list: $ => seq('(', commaSep1($.type), ')'),
 
@@ -751,9 +759,7 @@ export default grammar({
       repeat($.modifier),
       field('returns', $.type),
       optional($.explicit_interface_specifier),
-      field('name', $.identifier),
-      field('type_parameters', optional($.type_parameter_list)),
-      field('parameters', $.parameter_list),
+      $._method_signature,
       $._method_body,
     ),
 
@@ -888,6 +894,12 @@ export default grammar({
       '(',
       $.expression,
       ')',
+    ),
+
+    _method_signature: $ => seq(
+      field('name', $.identifier),
+      field('type_parameters', optional($.type_parameter_list)),
+      field('parameters', $.parameter_list),
     ),
 
     _method_body: $ => seq(
@@ -1186,6 +1198,10 @@ export default grammar({
     _for_statement_conditions: $ => seq(
       '(',
       field('initializer', optional($._for_statement_initializer)),
+      $._for_statement_tail,
+    ),
+
+    _for_statement_tail: $ => seq(
       ';',
       field('condition', optional($.expression)),
       ';',
@@ -1203,13 +1219,11 @@ export default grammar({
       commaSep1($.expression),
     ),
 
-    return_statement: $ => seq(
-      'return',
-      optional($.expression),
-      ';',
-    ),
+    return_statement: $ => seq('return', $._jump_statement_tail),
 
-    lock_statement: $ => seq('lock', '(', $.expression, ')', $.statement),
+    _jump_statement_tail: $ => seq(optional($.expression), ';'),
+
+    lock_statement: $ => seq('lock', $._parenthesized_operand, $.statement),
 
     yield_statement: $ => seq(
       'yield',
@@ -1254,7 +1268,7 @@ export default grammar({
     // of its own settles this at the `:` rather than at the end of the section.
     _case_expression: $ => prec.dynamic(-2, $.expression),
 
-    throw_statement: $ => seq('throw', optional($.expression), ';'),
+    throw_statement: $ => seq('throw', $._jump_statement_tail),
 
     try_statement: $ => seq(
       'try',
@@ -1276,7 +1290,7 @@ export default grammar({
       ')',
     ),
 
-    catch_filter_clause: $ => seq('when', '(', $.expression, ')'),
+    catch_filter_clause: $ => seq('when', $._parenthesized_operand),
 
     finally_clause: $ => seq('finally', $.block),
 
@@ -1284,7 +1298,7 @@ export default grammar({
 
     // C# 15 memory safety (preview): `unsafe(expression)`.
     // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/proposals/unsafe-evolution
-    unsafe_expression: $ => seq('unsafe', '(', $.expression, ')'),
+    unsafe_expression: $ => seq('unsafe', $._parenthesized_operand),
 
     using_statement: $ => seq(
       optional('await'),
@@ -1326,8 +1340,7 @@ export default grammar({
     goto_statement: $ => seq(
       'goto',
       optional(choice('case', 'default')),
-      optional($.expression),
-      ';',
+      $._jump_statement_tail,
     ),
 
     labeled_statement: $ => seq(
@@ -1378,9 +1391,7 @@ export default grammar({
       repeat($.attribute_list),
       repeat($.modifier),
       field('type', $.type),
-      field('name', $.identifier),
-      field('type_parameters', optional($.type_parameter_list)),
-      field('parameters', $.parameter_list),
+      $._method_signature,
     ),
 
     pattern: $ => choice(

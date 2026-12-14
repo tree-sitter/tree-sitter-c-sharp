@@ -5,6 +5,8 @@ on:
     branches: [master]
     paths:
       - grammar.js
+      - queries/**
+      - tree-sitter.json
       - src/**
       - test/**
       - bindings/**
@@ -13,6 +15,8 @@ on:
   pull_request:
     paths:
       - grammar.js
+      - queries/**
+      - tree-sitter.json
       - src/**
       - test/**
       - bindings/**
@@ -44,6 +48,11 @@ jobs:
           git clone https://github.com/microsoft/PowerToys examples/PowerToys --single-branch --depth=1 --filter=blob:none
       - name: Run tests
         uses: tree-sitter/parser-test-action@v3
+      - name: Test query captures
+        if: runner.os == 'Linux'
+        run: |
+          npm ci --legacy-peer-deps
+          npm test
       - name: Parse examples
         uses: tree-sitter/parse-action@v5
         id: test

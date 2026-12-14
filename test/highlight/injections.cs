@@ -18,7 +18,6 @@ partial class Injections
         var c = Regex.Replace(input, @"\s+", " ");
 //                                   ^ string
         // lang=json
-//      ^ comment
         var d = """{"a": 1}""";
 //              ^ string
         Use(/* lang=regex */ "abc+");

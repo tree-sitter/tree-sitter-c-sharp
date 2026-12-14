@@ -149,7 +149,8 @@
 ;
 ; A `// lang=json` or `/* language=json */` comment (the Roslyn and JetBrains
 ; convention) names the language of the string that follows it, either inline
-; or on the line before a declaration, assignment or return.
+; or on the line before a declaration, assignment or return. At the top level
+; the comment is a sibling of the enclosing global_statement.
 
 ((_
   (comment) @_comment
@@ -190,6 +191,30 @@
         (string_literal . (string_literal_content) @injection.content .)
         (verbatim_string_literal . (string_literal_content) @injection.content .)
         (raw_string_literal (raw_string_content) @injection.content)
+      ])
+    (global_statement
+      [
+        (local_declaration_statement
+          (variable_declaration
+            (variable_declarator
+              [
+                (string_literal . (string_literal_content) @injection.content .)
+                (verbatim_string_literal . (string_literal_content) @injection.content .)
+                (raw_string_literal (raw_string_content) @injection.content)
+              ])))
+        (expression_statement
+          (assignment_expression
+            right: [
+              (string_literal . (string_literal_content) @injection.content .)
+              (verbatim_string_literal . (string_literal_content) @injection.content .)
+              (raw_string_literal (raw_string_content) @injection.content)
+            ]))
+        (return_statement
+          [
+            (string_literal . (string_literal_content) @injection.content .)
+            (verbatim_string_literal . (string_literal_content) @injection.content .)
+            (raw_string_literal (raw_string_content) @injection.content)
+          ])
       ])
   ])
   (#match? @_comment "^(//|/\\*)\\s*lang(uage)?\\s*=\\s*(regex|regexp)\\b")
@@ -235,6 +260,30 @@
         (verbatim_string_literal . (string_literal_content) @injection.content .)
         (raw_string_literal (raw_string_content) @injection.content)
       ])
+    (global_statement
+      [
+        (local_declaration_statement
+          (variable_declaration
+            (variable_declarator
+              [
+                (string_literal . (string_literal_content) @injection.content .)
+                (verbatim_string_literal . (string_literal_content) @injection.content .)
+                (raw_string_literal (raw_string_content) @injection.content)
+              ])))
+        (expression_statement
+          (assignment_expression
+            right: [
+              (string_literal . (string_literal_content) @injection.content .)
+              (verbatim_string_literal . (string_literal_content) @injection.content .)
+              (raw_string_literal (raw_string_content) @injection.content)
+            ]))
+        (return_statement
+          [
+            (string_literal . (string_literal_content) @injection.content .)
+            (verbatim_string_literal . (string_literal_content) @injection.content .)
+            (raw_string_literal (raw_string_content) @injection.content)
+          ])
+      ])
   ])
   (#match? @_comment "^(//|/\\*)\\s*lang(uage)?\\s*=\\s*sql\\b")
   (#set! injection.language "sql"))
@@ -278,6 +327,30 @@
         (string_literal . (string_literal_content) @injection.content .)
         (verbatim_string_literal . (string_literal_content) @injection.content .)
         (raw_string_literal (raw_string_content) @injection.content)
+      ])
+    (global_statement
+      [
+        (local_declaration_statement
+          (variable_declaration
+            (variable_declarator
+              [
+                (string_literal . (string_literal_content) @injection.content .)
+                (verbatim_string_literal . (string_literal_content) @injection.content .)
+                (raw_string_literal (raw_string_content) @injection.content)
+              ])))
+        (expression_statement
+          (assignment_expression
+            right: [
+              (string_literal . (string_literal_content) @injection.content .)
+              (verbatim_string_literal . (string_literal_content) @injection.content .)
+              (raw_string_literal (raw_string_content) @injection.content)
+            ]))
+        (return_statement
+          [
+            (string_literal . (string_literal_content) @injection.content .)
+            (verbatim_string_literal . (string_literal_content) @injection.content .)
+            (raw_string_literal (raw_string_content) @injection.content)
+          ])
       ])
   ])
   (#match? @_comment "^(//|/\\*)\\s*lang(uage)?\\s*=\\s*json\\b")
@@ -323,6 +396,30 @@
         (verbatim_string_literal . (string_literal_content) @injection.content .)
         (raw_string_literal (raw_string_content) @injection.content)
       ])
+    (global_statement
+      [
+        (local_declaration_statement
+          (variable_declaration
+            (variable_declarator
+              [
+                (string_literal . (string_literal_content) @injection.content .)
+                (verbatim_string_literal . (string_literal_content) @injection.content .)
+                (raw_string_literal (raw_string_content) @injection.content)
+              ])))
+        (expression_statement
+          (assignment_expression
+            right: [
+              (string_literal . (string_literal_content) @injection.content .)
+              (verbatim_string_literal . (string_literal_content) @injection.content .)
+              (raw_string_literal (raw_string_content) @injection.content)
+            ]))
+        (return_statement
+          [
+            (string_literal . (string_literal_content) @injection.content .)
+            (verbatim_string_literal . (string_literal_content) @injection.content .)
+            (raw_string_literal (raw_string_content) @injection.content)
+          ])
+      ])
   ])
   (#match? @_comment "^(//|/\\*)\\s*lang(uage)?\\s*=\\s*xml\\b")
   (#set! injection.language "xml"))
@@ -366,6 +463,30 @@
         (string_literal . (string_literal_content) @injection.content .)
         (verbatim_string_literal . (string_literal_content) @injection.content .)
         (raw_string_literal (raw_string_content) @injection.content)
+      ])
+    (global_statement
+      [
+        (local_declaration_statement
+          (variable_declaration
+            (variable_declarator
+              [
+                (string_literal . (string_literal_content) @injection.content .)
+                (verbatim_string_literal . (string_literal_content) @injection.content .)
+                (raw_string_literal (raw_string_content) @injection.content)
+              ])))
+        (expression_statement
+          (assignment_expression
+            right: [
+              (string_literal . (string_literal_content) @injection.content .)
+              (verbatim_string_literal . (string_literal_content) @injection.content .)
+              (raw_string_literal (raw_string_content) @injection.content)
+            ]))
+        (return_statement
+          [
+            (string_literal . (string_literal_content) @injection.content .)
+            (verbatim_string_literal . (string_literal_content) @injection.content .)
+            (raw_string_literal (raw_string_content) @injection.content)
+          ])
       ])
   ])
   (#match? @_comment "^(//|/\\*)\\s*lang(uage)?\\s*=\\s*html\\b")
@@ -411,6 +532,30 @@
         (verbatim_string_literal . (string_literal_content) @injection.content .)
         (raw_string_literal (raw_string_content) @injection.content)
       ])
+    (global_statement
+      [
+        (local_declaration_statement
+          (variable_declaration
+            (variable_declarator
+              [
+                (string_literal . (string_literal_content) @injection.content .)
+                (verbatim_string_literal . (string_literal_content) @injection.content .)
+                (raw_string_literal (raw_string_content) @injection.content)
+              ])))
+        (expression_statement
+          (assignment_expression
+            right: [
+              (string_literal . (string_literal_content) @injection.content .)
+              (verbatim_string_literal . (string_literal_content) @injection.content .)
+              (raw_string_literal (raw_string_content) @injection.content)
+            ]))
+        (return_statement
+          [
+            (string_literal . (string_literal_content) @injection.content .)
+            (verbatim_string_literal . (string_literal_content) @injection.content .)
+            (raw_string_literal (raw_string_content) @injection.content)
+          ])
+      ])
   ])
   (#match? @_comment "^(//|/\\*)\\s*lang(uage)?\\s*=\\s*css\\b")
   (#set! injection.language "css"))
@@ -454,6 +599,30 @@
         (string_literal . (string_literal_content) @injection.content .)
         (verbatim_string_literal . (string_literal_content) @injection.content .)
         (raw_string_literal (raw_string_content) @injection.content)
+      ])
+    (global_statement
+      [
+        (local_declaration_statement
+          (variable_declaration
+            (variable_declarator
+              [
+                (string_literal . (string_literal_content) @injection.content .)
+                (verbatim_string_literal . (string_literal_content) @injection.content .)
+                (raw_string_literal (raw_string_content) @injection.content)
+              ])))
+        (expression_statement
+          (assignment_expression
+            right: [
+              (string_literal . (string_literal_content) @injection.content .)
+              (verbatim_string_literal . (string_literal_content) @injection.content .)
+              (raw_string_literal (raw_string_content) @injection.content)
+            ]))
+        (return_statement
+          [
+            (string_literal . (string_literal_content) @injection.content .)
+            (verbatim_string_literal . (string_literal_content) @injection.content .)
+            (raw_string_literal (raw_string_content) @injection.content)
+          ])
       ])
   ])
   (#match? @_comment "^(//|/\\*)\\s*lang(uage)?\\s*=\\s*(javascript|js)\\b")

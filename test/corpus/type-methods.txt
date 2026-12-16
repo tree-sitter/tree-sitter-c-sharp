@@ -360,3 +360,83 @@ class C {
               (predefined_type)))
           name: (identifier))
         body: (block)))))
+
+================================================================================
+Default constraint on an override method
+================================================================================
+
+class C : B
+{
+    override void M<T>() where T : default { }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (base_list
+      (identifier))
+    (declaration_list
+      (method_declaration
+        (modifier)
+        (predefined_type)
+        (identifier)
+        (type_parameter_list
+          (type_parameter
+            (identifier)))
+        (parameter_list)
+        (type_parameter_constraints_clause
+          (identifier)
+          (type_parameter_constraint))
+        (block)))))
+
+================================================================================
+Safe modifier (C# 15)
+================================================================================
+
+class C
+{
+    [LibraryImport("lib")]
+    public static safe extern int F();
+    safe extern static void G();
+    int M(int safe) => safe;
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        (attribute_list
+          (attribute
+            name: (identifier)
+            (attribute_argument_list
+              (attribute_argument
+                (string_literal
+                  (string_literal_content))))))
+        (modifier)
+        (modifier)
+        (modifier)
+        (modifier)
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list))
+      (method_declaration
+        (modifier)
+        (modifier)
+        (modifier)
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list))
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        body: (arrow_expression_clause
+          (identifier))))))

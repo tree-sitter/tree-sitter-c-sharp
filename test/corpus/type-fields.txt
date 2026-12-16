@@ -240,3 +240,40 @@ struct A {
           type: (predefined_type)
           (variable_declarator
             name: (identifier)))))))
+
+================================================================================
+Function pointer with ref readonly parameters
+================================================================================
+
+unsafe class A {
+  delegate*<ref readonly int, in int, ref readonly int> a;
+  delegate* unmanaged[Cdecl]<ref readonly Point, void> b;
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (modifier)
+    name: (identifier)
+    body: (declaration_list
+      (field_declaration
+        (variable_declaration
+          type: (function_pointer_type
+            (function_pointer_parameter
+              type: (predefined_type))
+            (function_pointer_parameter
+              type: (predefined_type))
+            returns: (ref_type
+              type: (predefined_type)))
+          (variable_declarator
+            name: (identifier))))
+      (field_declaration
+        (variable_declaration
+          type: (function_pointer_type
+            (calling_convention)
+            (function_pointer_parameter
+              type: (identifier))
+            returns: (predefined_type))
+          (variable_declarator
+            name: (identifier)))))))

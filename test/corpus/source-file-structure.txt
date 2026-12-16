@@ -102,10 +102,59 @@ class B {
 
 (compilation_unit
   (file_scoped_namespace_declaration
-    name: (identifier))
-  (class_declaration
     name: (identifier)
-    body: (declaration_list)))
+    (class_declaration
+      name: (identifier)
+      body: (declaration_list))))
+
+================================================================================
+File scoped namespace contains its members
+================================================================================
+
+using System;
+
+namespace A.B;
+
+extern alias X;
+using C;
+
+[Serializable]
+class D {
+}
+
+record E(int F);
+
+namespace G {
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (using_directive
+    (identifier))
+  (file_scoped_namespace_declaration
+    name: (qualified_name
+      qualifier: (identifier)
+      name: (identifier))
+    (extern_alias_directive
+      name: (identifier))
+    (using_directive
+      (identifier))
+    (class_declaration
+      (attribute_list
+        (attribute
+          name: (identifier)))
+      name: (identifier)
+      body: (declaration_list))
+    (record_declaration
+      name: (identifier)
+      (parameter_list
+        (parameter
+          type: (predefined_type)
+          name: (identifier))))
+    (namespace_declaration
+      name: (identifier)
+      body: (declaration_list))))
 
 ================================================================================
 Delegates
@@ -186,3 +235,63 @@ class Z {
         type: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)))))
+
+================================================================================
+Extern alias in a block-scoped namespace
+================================================================================
+
+namespace N {
+  extern alias A;
+  using AT = A::NS.T;
+
+  namespace M {
+    extern alias B;
+  }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (namespace_declaration
+    name: (identifier)
+    body: (declaration_list
+      (extern_alias_directive
+        name: (identifier))
+      (using_directive
+        name: (identifier)
+        (qualified_name
+          qualifier: (alias_qualified_name
+            alias: (identifier)
+            name: (identifier))
+          name: (identifier)))
+      (namespace_declaration
+        name: (identifier)
+        body: (declaration_list
+          (extern_alias_directive
+            name: (identifier)))))))
+
+================================================================================
+Extern alias in a type body is a member
+================================================================================
+
+class C {
+  extern alias A();
+  extern alias B;
+}
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        (modifier)
+        returns: (identifier)
+        name: (identifier)
+        parameters: (parameter_list))
+      (field_declaration
+        (modifier)
+        (variable_declaration
+          type: (identifier)
+          (variable_declarator
+            name: (identifier)))))))

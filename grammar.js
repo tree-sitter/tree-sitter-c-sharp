@@ -1705,6 +1705,8 @@ export default grammar({
     ),
 
     lvalue_expression: $ => choice(
+      // Let the lambda and anonymous method modifiers win before a parameter list.
+      prec(-2, alias('async', $.identifier)),
       'this',
       $.member_access_expression,
       $.tuple_expression,

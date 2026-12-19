@@ -72,3 +72,90 @@ class C {
         (accessor_list
           (accessor_declaration)
           (accessor_declaration))))))
+
+================================================================================
+async as an identifier and a lambda modifier
+================================================================================
+
+class C {
+  void M(int async, int x) {
+    F(async);
+    Foo(x, async);
+    x = async;
+    F(async.ToString());
+    F(async () => await G());
+    F(async y => await G(y));
+  }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (method_declaration
+        (predefined_type)
+        (identifier)
+        (parameter_list
+          (parameter
+            (predefined_type)
+            (identifier))
+          (parameter
+            (predefined_type)
+            (identifier)))
+        (block
+          (expression_statement
+            (invocation_expression
+              (identifier)
+              (argument_list
+                (argument
+                  (identifier)))))
+          (expression_statement
+            (invocation_expression
+              (identifier)
+              (argument_list
+                (argument
+                  (identifier))
+                (argument
+                  (identifier)))))
+          (expression_statement
+            (assignment_expression
+              (identifier)
+              (identifier)))
+          (expression_statement
+            (invocation_expression
+              (identifier)
+              (argument_list
+                (argument
+                  (invocation_expression
+                    (member_access_expression
+                      (identifier)
+                      (identifier))
+                    (argument_list))))))
+          (expression_statement
+            (invocation_expression
+              (identifier)
+              (argument_list
+                (argument
+                  (lambda_expression
+                    (modifier)
+                    (parameter_list)
+                    (await_expression
+                      (invocation_expression
+                        (identifier)
+                        (argument_list))))))))
+          (expression_statement
+            (invocation_expression
+              (identifier)
+              (argument_list
+                (argument
+                  (lambda_expression
+                    (modifier)
+                    (implicit_parameter)
+                    (await_expression
+                      (invocation_expression
+                        (identifier)
+                        (argument_list
+                          (argument
+                            (identifier)))))))))))))))

@@ -7771,6 +7771,19 @@
       "type": "CHOICE",
       "members": [
         {
+          "type": "PREC",
+          "value": -2,
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "STRING",
+              "value": "async"
+            },
+            "named": true,
+            "value": "identifier"
+          }
+        },
+        {
           "type": "STRING",
           "value": "this"
         },

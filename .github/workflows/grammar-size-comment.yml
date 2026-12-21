@@ -33,7 +33,7 @@ jobs:
           sparse-checkout: .github/scripts
           persist-credentials: false
       - name: Download measurements
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: grammar-size
           path: ${{runner.temp}}/grammar-size

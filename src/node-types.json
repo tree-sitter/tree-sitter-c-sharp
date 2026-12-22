@@ -4802,23 +4802,7 @@
       "required": true,
       "types": [
         {
-          "type": "element_access_expression",
-          "named": true
-        },
-        {
-          "type": "element_binding_expression",
-          "named": true
-        },
-        {
           "type": "expression",
-          "named": true
-        },
-        {
-          "type": "invocation_expression",
-          "named": true
-        },
-        {
-          "type": "member_access_expression",
           "named": true
         },
         {
@@ -4846,6 +4830,10 @@
         },
         {
           "type": "expression",
+          "named": true
+        },
+        {
+          "type": "postfix_unary_expression",
           "named": true
         }
       ]

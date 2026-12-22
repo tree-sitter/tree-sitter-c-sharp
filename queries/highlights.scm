@@ -78,6 +78,7 @@
   ";"
   "."
   ","
+  "::"
 ] @punctuation.delimiter
 
 [
@@ -122,6 +123,7 @@
   "%="
   ":"
   ".."
+  "->"
 ] @operator
 
 [
@@ -203,6 +205,20 @@
   "with"
   "unsafe"
 ] @keyword
+
+;; Contextual keywords, and keywords that are also a `modifier`. Each is matched only
+;; inside its own construct, like the query keywords below.
+
+(and_pattern "and" @keyword)
+(or_pattern "or" @keyword)
+(negated_pattern "not" @keyword)
+(fixed_statement "fixed" @keyword)
+(scoped_type "scoped" @keyword)
+(ref_type "readonly" @keyword)
+(function_pointer_parameter "readonly" @keyword)
+(calling_convention ["managed" "unmanaged"] @keyword)
+(extension_declaration "extension" @keyword)
+(type_parameter_constraint "unmanaged" @keyword)
 
 ;; Query expressions (LINQ). Each keyword is matched only inside its own clause:
 ;; these words are ordinary identifiers elsewhere (`var from = 1;`), and an

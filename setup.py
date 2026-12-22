@@ -11,7 +11,7 @@ from wheel.bdist_wheel import bdist_wheel
 class Build(build):
     def run(self):
         if path.isdir("queries"):
-            dest = path.join(self.build_lib, "tree_sitter_c-sharp", "queries")
+            dest = path.join(self.build_lib, "tree_sitter_c_sharp", "queries")
             self.copy_tree("queries", dest)
         super().run()
 

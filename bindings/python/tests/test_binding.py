@@ -10,3 +10,8 @@ class TestLanguage(TestCase):
             Parser(Language(tree_sitter_c_sharp.language()))
         except Exception:
             self.fail("Error loading CSharp grammar")
+
+    def test_has_queries(self):
+        for name in ("HIGHLIGHTS_QUERY", "INJECTIONS_QUERY", "LOCALS_QUERY", "TAGS_QUERY"):
+            with self.subTest(name):
+                self.assertTrue(getattr(tree_sitter_c_sharp, name))

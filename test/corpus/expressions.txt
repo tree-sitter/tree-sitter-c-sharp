@@ -2664,9 +2664,9 @@ var f = b is A { E: C(S.C) bb } ? bb : null;
                       type: (identifier)
                       (positional_pattern_clause
                         (subpattern
-                          (type_pattern
-                            type: (qualified_name
-                              qualifier: (identifier)
+                          (constant_pattern
+                            (member_access_expression
+                              expression: (identifier)
                               name: (identifier)))))
                       name: (identifier))))))
             consequence: (identifier)
@@ -3151,9 +3151,9 @@ if (a is not B { E: C(S.E) x }) {}
                   type: (identifier)
                   (positional_pattern_clause
                     (subpattern
-                      (type_pattern
-                        type: (qualified_name
-                          qualifier: (identifier)
+                      (constant_pattern
+                        (member_access_expression
+                          expression: (identifier)
                           name: (identifier)))))
                   name: (identifier)))))))
       consequence: (block))))
@@ -3303,15 +3303,13 @@ var c = p is (var x, var y) { x: 0 };
         type: (implicit_type)
         (variable_declarator
           name: (identifier)
-          (invocation_expression
-            function: (is_expression
-              left: (identifier)
-              right: (implicit_type))
-            arguments: (argument_list
-              (argument
-                (identifier))
-              (argument
-                (identifier))))))))
+          (is_pattern_expression
+            expression: (identifier)
+            pattern: (declaration_pattern
+              type: (implicit_type)
+              (parenthesized_variable_designation
+                name: (identifier)
+                name: (identifier))))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -3359,9 +3357,9 @@ var z = expr is (E.A or E.B) v2;
               type: (identifier)
               (positional_pattern_clause
                 (subpattern
-                  (type_pattern
-                    type: (qualified_name
-                      qualifier: (identifier)
+                  (constant_pattern
+                    (member_access_expression
+                      expression: (identifier)
                       name: (identifier)))))
               name: (identifier)))))))
   (global_statement
@@ -3377,9 +3375,9 @@ var z = expr is (E.A or E.B) v2;
               (positional_pattern_clause
                 (subpattern
                   (or_pattern
-                    left: (type_pattern
-                      type: (qualified_name
-                        qualifier: (identifier)
+                    left: (constant_pattern
+                      (member_access_expression
+                        expression: (identifier)
                         name: (identifier)))
                     right: (constant_pattern
                       (member_access_expression
@@ -4556,19 +4554,19 @@ class C {
               type: (predefined_type)
               (variable_declarator
                 name: (identifier)
-                (cast_expression
-                  type: (identifier)
-                  value: (prefix_unary_expression
-                    (identifier))))))
+                (binary_expression
+                  left: (parenthesized_expression
+                    (identifier))
+                  right: (identifier)))))
           (local_declaration_statement
             (variable_declaration
               type: (implicit_type)
               (variable_declarator
                 name: (identifier)
-                (cast_expression
-                  type: (identifier)
-                  value: (prefix_unary_expression
-                    (identifier))))))
+                (binary_expression
+                  left: (parenthesized_expression
+                    (identifier))
+                  right: (identifier)))))
           (local_declaration_statement
             (variable_declaration
               type: (implicit_type)
@@ -5313,11 +5311,11 @@ class C { void M() {
               type: (implicit_type)
               (variable_declarator
                 name: (identifier)
-                (cast_expression
-                  type: (ref_type
-                    type: (identifier))
-                  value: (prefix_unary_expression
-                    (integer_literal)))))))))))
+                (binary_expression
+                  left: (parenthesized_expression
+                    (ref_expression
+                      (identifier)))
+                  right: (integer_literal))))))))))
 
 ================================================================================
 Checked and unchecked expressions as constant patterns
@@ -6328,3 +6326,710 @@ F<delegate* unmanaged[Cdecl]<int, void>>();
                 type: (predefined_type))
               returns: (predefined_type))))
         arguments: (argument_list)))))
+
+================================================================================
+Var pattern with a parenthesized designation (#519)
+================================================================================
+
+class S {
+  int M(object p) {
+    switch (p) { case var (a, b): return 1; }
+    if (p is var (c, d)) { }
+    if (p is not var (e, _) && f) { }
+    return p switch { var (x, _) => 1, _ => 0 };
+  }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        body: (block
+          (switch_statement
+            value: (identifier)
+            body: (switch_body
+              (switch_section
+                (declaration_pattern
+                  type: (implicit_type)
+                  (parenthesized_variable_designation
+                    name: (identifier)
+                    name: (identifier)))
+                (return_statement
+                  (integer_literal)))))
+          (if_statement
+            condition: (is_pattern_expression
+              expression: (identifier)
+              pattern: (declaration_pattern
+                type: (implicit_type)
+                (parenthesized_variable_designation
+                  name: (identifier)
+                  name: (identifier))))
+            consequence: (block))
+          (if_statement
+            condition: (binary_expression
+              left: (is_pattern_expression
+                expression: (identifier)
+                pattern: (negated_pattern
+                  (declaration_pattern
+                    type: (implicit_type)
+                    (parenthesized_variable_designation
+                      name: (identifier)
+                      (discard)))))
+              right: (identifier))
+            consequence: (block))
+          (return_statement
+            (switch_expression
+              (identifier)
+              (switch_expression_arm
+                (declaration_pattern
+                  type: (implicit_type)
+                  (parenthesized_variable_designation
+                    name: (identifier)
+                    (discard)))
+                (integer_literal))
+              (switch_expression_arm
+                (discard)
+                (integer_literal)))))))))
+
+================================================================================
+Dotted names in combined patterns
+================================================================================
+
+a = b is not C.D && e;
+a = b is C.D or C.E || f;
+a = b is { X: 1 } and C.D ? e : f;
+a = b is not C.D and not C.E.F && g;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (is_pattern_expression
+            expression: (identifier)
+            pattern: (negated_pattern
+              (constant_pattern
+                (member_access_expression
+                  expression: (identifier)
+                  name: (identifier)))))
+          right: (identifier)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (is_pattern_expression
+            expression: (identifier)
+            pattern: (or_pattern
+              left: (constant_pattern
+                (member_access_expression
+                  expression: (identifier)
+                  name: (identifier)))
+              right: (constant_pattern
+                (member_access_expression
+                  expression: (identifier)
+                  name: (identifier)))))
+          right: (identifier)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (conditional_expression
+          condition: (is_pattern_expression
+            expression: (identifier)
+            pattern: (and_pattern
+              left: (recursive_pattern
+                (property_pattern_clause
+                  (subpattern
+                    (identifier)
+                    (constant_pattern
+                      (integer_literal)))))
+              right: (constant_pattern
+                (member_access_expression
+                  expression: (identifier)
+                  name: (identifier)))))
+          consequence: (identifier)
+          alternative: (identifier)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (is_pattern_expression
+            expression: (identifier)
+            pattern: (and_pattern
+              left: (negated_pattern
+                (constant_pattern
+                  (member_access_expression
+                    expression: (identifier)
+                    name: (identifier))))
+              right: (negated_pattern
+                (constant_pattern
+                  (member_access_expression
+                    expression: (member_access_expression
+                      expression: (identifier)
+                      name: (identifier))
+                    name: (identifier))))))
+          right: (identifier))))))
+
+================================================================================
+Negated pattern binds tighter than and / or
+================================================================================
+
+a = b is not null and > 5;
+a = b is not C or D;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (and_pattern
+            left: (negated_pattern
+              (constant_pattern
+                (null_literal)))
+            right: (relational_pattern
+              (integer_literal)))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (or_pattern
+            left: (negated_pattern
+              (constant_pattern
+                (identifier)))
+            right: (constant_pattern
+              (identifier))))))))
+
+================================================================================
+Positional pattern without subpatterns
+================================================================================
+
+a = b is C();
+a = b is C() && d;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            type: (identifier)
+            (positional_pattern_clause))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (is_pattern_expression
+            expression: (identifier)
+            pattern: (recursive_pattern
+              type: (identifier)
+              (positional_pattern_clause)))
+          right: (identifier))))))
+
+================================================================================
+Name in parentheses before an operator is not a cast
+================================================================================
+
+x = (a) - 1;
+x = (a.b) + c;
+x = (a) * b;
+x = (a) * p++;
+x = (a) & b;
+x = (a) ^ b;
+x = (a) .. b;
+x = (a)[0];
+x = (A<B>) - 1;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (parenthesized_expression
+            (identifier))
+          right: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (parenthesized_expression
+            (member_access_expression
+              expression: (identifier)
+              name: (identifier)))
+          right: (identifier)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (parenthesized_expression
+            (identifier))
+          right: (identifier)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (parenthesized_expression
+            (identifier))
+          right: (postfix_unary_expression
+            (identifier))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (parenthesized_expression
+            (identifier))
+          right: (identifier)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (parenthesized_expression
+            (identifier))
+          right: (identifier)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (range_expression
+          (parenthesized_expression
+            (identifier))
+          (identifier)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (element_access_expression
+          expression: (parenthesized_expression
+            (identifier))
+          subscript: (bracketed_argument_list
+            (argument
+              (integer_literal)))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (parenthesized_expression
+            (generic_name
+              (identifier)
+              (type_argument_list
+                (identifier))))
+          right: (integer_literal))))))
+
+================================================================================
+Type in parentheses before an operator is a cast
+================================================================================
+
+x = (int) - 1;
+x = (a[]) - b;
+x = (a?) + b;
+x = (a*) * p;
+x = (A<B>)[0];
+x = (N.A<B>)[0, 1];
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (cast_expression
+          type: (predefined_type)
+          value: (prefix_unary_expression
+            (integer_literal))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (cast_expression
+          type: (array_type
+            type: (identifier)
+            rank: (array_rank_specifier))
+          value: (prefix_unary_expression
+            (identifier))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (cast_expression
+          type: (nullable_type
+            type: (identifier))
+          value: (prefix_unary_expression
+            (identifier))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (cast_expression
+          type: (pointer_type
+            type: (identifier))
+          value: (prefix_unary_expression
+            (identifier))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (cast_expression
+          type: (generic_name
+            (identifier)
+            (type_argument_list
+              (identifier)))
+          value: (collection_expression
+            (collection_element
+              (expression_element
+                (integer_literal))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (cast_expression
+          type: (qualified_name
+            qualifier: (identifier)
+            name: (generic_name
+              (identifier)
+              (type_argument_list
+                (identifier))))
+          value: (collection_expression
+            (collection_element
+              (expression_element
+                (integer_literal)))
+            (collection_element
+              (expression_element
+                (integer_literal)))))))))
+
+================================================================================
+Pointer dereference of an increment
+================================================================================
+
+*p++ = x;
+x = *p++;
+x = *p-- + 1;
+*++p = x;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (prefix_unary_expression
+          (postfix_unary_expression
+            (identifier)))
+        right: (identifier))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (prefix_unary_expression
+          (postfix_unary_expression
+            (identifier))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (prefix_unary_expression
+            (postfix_unary_expression
+              (identifier)))
+          right: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (prefix_unary_expression
+          (prefix_unary_expression
+            (identifier)))
+        right: (identifier)))))
+
+================================================================================
+Pointer to a generic type
+================================================================================
+
+A<B>* c = d;
+A<B>* c;
+A<B>** c = d;
+x = (A<B>*)p;
+foo(a < b > *c);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (pointer_type
+          type: (generic_name
+            (identifier)
+            (type_argument_list
+              (identifier))))
+        (variable_declarator
+          name: (identifier)
+          (identifier)))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (pointer_type
+          type: (generic_name
+            (identifier)
+            (type_argument_list
+              (identifier))))
+        (variable_declarator
+          name: (identifier)))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (pointer_type
+          type: (pointer_type
+            type: (generic_name
+              (identifier)
+              (type_argument_list
+                (identifier)))))
+        (variable_declarator
+          name: (identifier)
+          (identifier)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (cast_expression
+          type: (pointer_type
+            type: (generic_name
+              (identifier)
+              (type_argument_list
+                (identifier))))
+          value: (identifier)))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (binary_expression
+              left: (binary_expression
+                left: (identifier)
+                right: (identifier))
+              right: (prefix_unary_expression
+                (identifier)))))))))
+
+================================================================================
+Less than and greater than or equal in arguments
+================================================================================
+
+foo(a < b, c >= d);
+foo(a < b.c, d >= 1);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (binary_expression
+              left: (identifier)
+              right: (identifier)))
+          (argument
+            (binary_expression
+              left: (identifier)
+              right: (identifier)))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (binary_expression
+              left: (identifier)
+              right: (member_access_expression
+                expression: (identifier)
+                name: (identifier))))
+          (argument
+            (binary_expression
+              left: (identifier)
+              right: (integer_literal))))))))
+
+================================================================================
+Lambda with modifiers and a verbatim parameter name
+================================================================================
+
+f = (ref @class) => 1;
+f = (out x, @ref) => 1;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          parameters: (implicit_parameter)
+          body: (integer_literal))))))
+
+================================================================================
+Interpolation format clauses with quotes, slashes and braces
+================================================================================
+
+a = $"{b:\"}";
+a = $"{b://c}";
+a = $"{b:/*c}";
+a = $"{b:c\\}";
+a = $"{b:}";
+a = $"{b:}}}";
+a = $@"{b:""c""}";
+a = $"""{b://c\}""";
+a = $$"""{{b,3:x}}""";
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (interpolated_string_expression
+          (interpolation_start)
+          (interpolation
+            (interpolation_brace)
+            (identifier)
+            (interpolation_format_clause)
+            (interpolation_brace))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (interpolated_string_expression
+          (interpolation_start)
+          (interpolation
+            (interpolation_brace)
+            (identifier)
+            (interpolation_format_clause)
+            (interpolation_brace))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (interpolated_string_expression
+          (interpolation_start)
+          (interpolation
+            (interpolation_brace)
+            (identifier)
+            (interpolation_format_clause)
+            (interpolation_brace))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (interpolated_string_expression
+          (interpolation_start)
+          (interpolation
+            (interpolation_brace)
+            (identifier)
+            (interpolation_format_clause)
+            (interpolation_brace))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (interpolated_string_expression
+          (interpolation_start)
+          (interpolation
+            (interpolation_brace)
+            (identifier)
+            (interpolation_format_clause)
+            (interpolation_brace))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (interpolated_string_expression
+          (interpolation_start)
+          (interpolation
+            (interpolation_brace)
+            (identifier)
+            (interpolation_format_clause)
+            (interpolation_brace))
+          (string_content)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (interpolated_string_expression
+          (interpolation_start)
+          (interpolation
+            (interpolation_brace)
+            (identifier)
+            (interpolation_format_clause)
+            (interpolation_brace))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (interpolated_string_expression
+          (interpolation_start)
+          (interpolation_quote)
+          (interpolation
+            (interpolation_brace)
+            (identifier)
+            (interpolation_format_clause)
+            (interpolation_brace))
+          (interpolation_quote)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (interpolated_string_expression
+          (interpolation_start)
+          (interpolation_quote)
+          (interpolation
+            (interpolation_brace)
+            (identifier)
+            (interpolation_alignment_clause
+              (integer_literal))
+            (interpolation_format_clause)
+            (interpolation_brace))
+          (interpolation_quote))))))

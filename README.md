@@ -22,6 +22,7 @@ C# grammar for [tree-sitter](https://github.com/tree-sitter/tree-sitter) based u
 Comprehensive supports C# 1 through 15.0 with the following exceptions:
 
 - [ ] `async`, `var` and `await` cannot be used as identifiers everywhere they are valid
+- [ ] `and` and `or` cannot be used as variable names in some places, such as `foreach (var and in x)`, `out var or`, `x is int or` and `from and in x`
 
 ### References
 

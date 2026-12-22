@@ -40,6 +40,7 @@ enum TokenType {
     TYPE_OPERAND_END,
     DESTRUCTOR_IF,
     DESTRUCTOR_ENDIF,
+    INTERPOLATION_FORMAT_TEXT,
 };
 
 typedef enum {
@@ -444,10 +445,13 @@ static LambdaScanResult scan_lambda_paren_open(TSLexer *lexer) {
         bool consumed_name = false;
         while (!consumed_name) {
             skip_ws_and_comments(lexer);
+            bool verbatim = lexer->lookahead == '@';  // `@ref` is a name, not a modifier
+            if (verbatim) advance(lexer);
             if (!is_id_start(lexer->lookahead)) BAIL;
 
             char buf[9];  // "readonly" is 8 chars
             size_t n = consume_identifier_into(lexer, buf, sizeof(buf));
+            if (verbatim) break;
 
             bool is_hard_modifier = (n <= 8) && (
                 buf_equals(buf, n, "ref") ||
@@ -516,11 +520,43 @@ static bool skip_member_access_trivia(TSLexer *lexer) {
 //
 // Here only the tokens that make the operator reading possible rule the list out: a `>` that is
 // not `>=` (a shift or a second comparison, as in `A < X >> B`), or a token that starts the right
-// operand of `>` and is not in that list: a literal, or unary `+`, `-`, `!`, `~` or `*`. Any other
-// token is left to the grammar. A name keeps the list after `out`, `is` or `case` or in a tuple
+// operand of `>` and is not in that list: a literal, or unary `+`, `-`, `!`, `~` or `*` (unless the
+// `*` makes a pointer type: `(A<B>*)p`). A closing `>` that is part of `>=` rules it out too. Any
+// other token is left to the grammar. A name keeps the list after `out`, `is` or `case` or in a tuple
 // (`out A<B> c`) and is a comparison elsewhere (`M(a < b, c > d)`), which the grammar already
 // tells apart. A token that cannot start an operand, such as `??`, leaves no operator reading at
 // all, and after `as` or `is` the compiler reads a type without this check: `x as IList<T> ?? y`.
+
+// At a `*` after the closing `>`. True for a pointer type rather than an operand: before a token
+// that cannot start an operand, as in the cast `(A<B>*)p`, or in a declaration, as in
+// `A<B>* p = q;` and `A<B>* p;`. The scanner cannot see where the statement starts, but the
+// operator reading `x = a < b > *p;` compares a `bool`, so it is never valid code.
+static bool type_argument_list_starts_pointer_type(TSLexer *lexer) {
+    while (lexer->lookahead == '*') {
+        advance(lexer);
+        if (!skip_member_access_trivia(lexer)) return false;
+    }
+    switch (lexer->lookahead) {
+        case ')':
+        case ',':
+        case '>':
+        case '[':
+            return true;
+        case '@':
+            advance(lexer);
+            break;
+        default:
+            break;
+    }
+    if (!is_id_start(lexer->lookahead)) return false;
+    char word[1];
+    consume_identifier_into(lexer, word, sizeof word);
+    if (!skip_member_access_trivia(lexer)) return false;
+    if (lexer->lookahead == ';') return true;
+    if (lexer->lookahead != '=') return false;
+    advance(lexer);
+    return lexer->lookahead != '=';
+}
 
 // After the closing `>`. True if the next token rules the list out.
 static bool type_argument_list_ruled_out_by_next(TSLexer *lexer) {
@@ -536,10 +572,11 @@ static bool type_argument_list_ruled_out_by_next(TSLexer *lexer) {
         case '+':
         case '-':
         case '~':
-        case '*':
         case '"':
         case '\'':
             return true;
+        case '*':
+            return !type_argument_list_starts_pointer_type(lexer);
         case '$':
         case '@':
             advance(lexer);
@@ -571,7 +608,8 @@ static bool type_argument_list_is_ruled_out(TSLexer *lexer) {
                 break;
             case '>':
                 advance(lexer);
-                if (lexer->lookahead == '=') return false;  // `>=` is one token: not a list
+                // `>=` is one token, so nothing closes the list: `M(a < b, c >= d)`.
+                if (lexer->lookahead == '=') return parens == 0;
                 if (--angles > 0) continue;
                 return parens == 0 && type_argument_list_ruled_out_by_next(lexer);
             case '(':
@@ -832,6 +870,26 @@ static bool scan_pragma_text(TSLexer *lexer, const char *const *keywords) {
     return true;
 }
 
+static bool scan_interpolation_format_text(TSLexer *lexer, Interpolation *interpolation) {
+    bool found = false;
+    while (!lexer->eof(lexer) && lexer->lookahead != '}') {
+        if (is_regular(interpolation) && is_line_break(lexer->lookahead)) break;
+        int32_t c = lexer->lookahead;
+        if (c == '"' && !is_verbatim(interpolation)) break;
+        advance(lexer);
+        if (c == '"') {
+            if (lexer->lookahead != '"') break;
+            advance(lexer);
+        } else if (c == '\\' && is_regular(interpolation)) {
+            if (lexer->lookahead == '"' || lexer->lookahead == '\\') advance(lexer);
+        }
+        lexer->mark_end(lexer);
+        found = true;
+    }
+    lexer->result_symbol = INTERPOLATION_FORMAT_TEXT;
+    return found;
+}
+
 bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
     Scanner *scanner = (Scanner *)payload;
 
@@ -867,6 +925,12 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
                      valid_symbols[INTERPOLATION_START_QUOTE] || valid_symbols[INTERPOLATION_END_QUOTE] ||
                      valid_symbols[INTERPOLATION_OPEN_BRACE] || valid_symbols[INTERPOLATION_CLOSE_BRACE] ||
                      valid_symbols[INTERPOLATION_STRING_CONTENT];
+
+    // Format text ends at `}`, or at a `"` that is not escaped. A clause can also be empty.
+    if (valid_symbols[INTERPOLATION_FORMAT_TEXT] && !error_recovery && scanner->interpolation_stack.size > 0) {
+        if (scan_interpolation_format_text(lexer, array_back(&scanner->interpolation_stack))) return true;
+        if (lexer->lookahead != '}') return false;
+    }
 
     // A `#` alone on its line falls through to its newline.
     if (valid_symbols[PREPROC_INVALID_TEXT] && !error_recovery) {

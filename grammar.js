@@ -46,6 +46,7 @@ export default grammar({
 
   conflicts: $ => [
     [$._simple_name, $.generic_name],
+    [$._simple_name, $._generic_cast_type],
     [$._simple_name, $.type_parameter],
     [$._simple_name, $.subpattern],
 
@@ -205,6 +206,9 @@ export default grammar({
     // Zero-width markers before directives inside an unsafe finalizer parameter list.
     $._destructor_if,
     $._destructor_endif,
+    // The text of an interpolation's format clause, up to its `}`. Read by the scanner because
+    // only it knows whether a `"` is escaped, and so that `//` does not start a comment.
+    $._interpolation_format_text,
   ],
 
   extras: $ => [
@@ -1436,7 +1440,9 @@ export default grammar({
     pattern: $ => choice(
       $.constant_pattern,
       $.declaration_pattern,
-      $.discard,
+      // `var (a, b)` is always a designation here, never a call to `var`.
+      prec.dynamic(100, alias($._var_deconstruction, $.declaration_pattern)),
+      prec.dynamic(2, $.discard),
       $.recursive_pattern,
       $.var_pattern,
       $.negated_pattern,
@@ -1462,27 +1468,32 @@ export default grammar({
     // binding tighter than `is` keeps the name inside the constant, so these
     // alternatives outrank `is_expression`: `x is A + 1`, `x is A.B()`, `x is A!`,
     // `x is a?.B()`.
+    // `type_pattern` comes just below, so a name that could be either is a constant, as
+    // in Roslyn.
     // A looser operator is only part of the constant when it cannot apply to the
     // whole `is` expression: `case A | B:`, but `(x is null) || y`.
     constant_pattern: $ => choice(
       prec.dynamic(-1, alias($._loose_binary_expression, $.binary_expression)),
-      prec.dynamic(2, alias($._tight_binary_expression, $.binary_expression)),
-      $.checked_expression,
-      $.default_expression,
-      $.interpolated_string_expression,
-      $.parenthesized_expression,
-      prec.dynamic(2, $.postfix_unary_expression),
-      $.prefix_unary_expression,
-      $.sizeof_expression,
+      prec.dynamic(5, alias($._tight_binary_expression, $.binary_expression)),
+      prec.dynamic(5, $.postfix_unary_expression),
+      prec.dynamic(5, $.conditional_access_expression),
+      // Far above `recursive_pattern`, whose subpatterns can add to its own precedence.
+      prec.dynamic(50, alias($._name_invocation_pattern, $.invocation_expression)),
+      prec.dynamic(5, alias($._complex_invocation_expression, $.invocation_expression)),
+      prec.dynamic(2, choice(
+        $.checked_expression,
+        $.default_expression,
+        $.interpolated_string_expression,
+        $.parenthesized_expression,
+        $.prefix_unary_expression,
+        $.sizeof_expression,
+        $.typeof_expression,
+        $.member_access_expression,
+        $.cast_expression,
+        $._simple_name,
+        $.literal,
+      )),
       $.tuple_expression,
-      $.typeof_expression,
-      $.member_access_expression,
-      prec.dynamic(2, $.conditional_access_expression),
-      prec.dynamic(2, alias($._name_invocation_pattern, $.invocation_expression)),
-      prec.dynamic(2, alias($._complex_invocation_expression, $.invocation_expression)),
-      $.cast_expression,
-      $._simple_name,
-      $.literal,
     ),
 
     // The binary operators that bind tighter than `is`.
@@ -1532,7 +1543,7 @@ export default grammar({
 
     // Precedence above _variable_designation so `case int when x:` reduces
     // to a type pattern before `when` instead of using `when` as a name.
-    type_pattern: $ => prec.right(2, field('type', $.type)),
+    type_pattern: $ => prec.dynamic(1, prec.right(2, field('type', $.type))),
 
     // The designation-less form outranks the one with a designation so that, on
     // `when`, the parser reduces here and lets `when_clause` take it instead of
@@ -1567,8 +1578,10 @@ export default grammar({
         optional($.property_pattern_clause),
         $._variable_designation,
       )),
-      // name followed by positional pattern WITHOUT variable designation
-      prec.dynamic(-1, seq(
+      // name followed by positional pattern WITHOUT variable designation. Below an
+      // invocation, so `x is A(1)` stays a constant, but above `is_expression`, so
+      // that `x is A()` does not call the result of `x is A`.
+      prec.dynamic(4, seq(
         field('type', $._name),
         $.positional_pattern_clause,
         optional($.property_pattern_clause),
@@ -1606,7 +1619,9 @@ export default grammar({
       '}',
     )),
 
-    subpattern: $ => prec.right(seq(
+    // Takes back the precedence that its pattern gets for outranking `is_expression`, so
+    // that `(A, B)` is chosen between a tuple and a positional pattern on its shape alone.
+    subpattern: $ => prec.dynamic(-2, prec.right(seq(
       optional(
         choice(
           seq($.expression, ':'),
@@ -1614,7 +1629,7 @@ export default grammar({
         ),
       ),
       $.pattern,
-    )),
+    ))),
 
     // The operand ends at the first operator that does not bind tighter than a
     // comparison: `x is > 1 && y` is `(x is > 1) && y`.
@@ -1625,7 +1640,8 @@ export default grammar({
       seq('>=', $.expression),
     )),
 
-    negated_pattern: $ => seq('not', $.pattern),
+    // Binds tighter than `and` and `or`: `not A and B` is `(not A) and B`.
+    negated_pattern: $ => prec.right(PREC.UNARY, seq('not', $.pattern)),
 
     and_pattern: $ => prec.left(PREC.AND, seq(
       field('left', $.pattern),
@@ -1639,10 +1655,10 @@ export default grammar({
       field('right', $.pattern),
     )),
 
-    declaration_pattern: $ => seq(
+    declaration_pattern: $ => prec.dynamic(2, seq(
       field('type', $.type),
       $._variable_designation,
-    ),
+    )),
 
     _variable_designation: $ => prec(1, choice(
       $.discard,
@@ -1713,7 +1729,7 @@ export default grammar({
       $._simple_name,
       $.element_access_expression,
       // Yields to a collection expression: `a ? [1] : [2]`.
-      prec.dynamic(-1, alias($.bracketed_argument_list, $.element_binding_expression)),
+      prec.dynamic(-5, alias($.bracketed_argument_list, $.element_binding_expression)),
       alias($._pointer_indirection_expression, $.prefix_unary_expression),
       alias($._parenthesized_lvalue_expression, $.parenthesized_expression),
       // A method that returns by reference can be assigned to: `Unsafe.Add(ref x, i) = v`.
@@ -1790,7 +1806,8 @@ export default grammar({
     ),
 
     postfix_unary_expression: $ => prec(PREC.POSTFIX, seq(
-      $.expression,
+      // An lvalue operand continues the access after `*`: `*p++` is `*(p++)`.
+      choice($.expression, $.lvalue_expression),
       choice('++', '--', '!'),
     )),
 
@@ -1802,22 +1819,34 @@ export default grammar({
       //           restricted to lvalue, surfaced in `lvalue_expression`)
       // Both are aliased back to `prefix_unary_expression` so the
       // public AST is unaffected.
-      choice('++', '--', '+', '-', '!', '~', '^'),
+      //
+      // `+`, `-` and `^` are also binary operators. As in Roslyn, they are binary
+      // after a name in parentheses: `(a) - 1` subtracts. A type that cannot be an
+      // expression is still a cast: `(int) - 1`.
+      choice('++', '--', prec.dynamic(-6, choice('+', '-', '^')), '!', '~'),
       $.expression,
     )),
 
-    _pointer_indirection_expression: $ => prec.right(PREC.UNARY, seq(
+    // The negative dynamic precedence keeps `(a) * b` a multiplication rather than
+    // a cast of a dereference.
+    _pointer_indirection_expression: $ => prec.dynamic(-6, prec.right(PREC.UNARY, seq(
       '*',
       choice(
         $.lvalue_expression,
-        // `*(p + 1)` and `*(T*)p`. The operand is not an lvalue, so the #413
-        // restriction above shut them out. They stay legal here, but with a
-        // negative dynamic precedence so `(a) * (b + c)` still reads as a
-        // multiplication rather than a cast of a dereference.
-        prec.dynamic(-2, $.parenthesized_expression),
-        prec.dynamic(-2, alias($._pointer_cast_expression, $.cast_expression)),
-        prec.dynamic(-2, alias($._address_of_expression, $.prefix_unary_expression)),
+        // `*(p + 1)`, `*(T*)p` and `*p++`. The operand is not an lvalue, so the
+        // #413 restriction above shut them out.
+        $.parenthesized_expression,
+        $.postfix_unary_expression,
+        alias($._pointer_step_expression, $.prefix_unary_expression),
+        alias($._pointer_cast_expression, $.cast_expression),
+        alias($._address_of_expression, $.prefix_unary_expression),
       ),
+    ))),
+
+    // `*++p`. The operand is an lvalue, so that `*++p = x` assigns to the dereference.
+    _pointer_step_expression: $ => prec.right(PREC.UNARY, seq(
+      choice('++', '--'),
+      $.lvalue_expression,
     )),
 
     _pointer_cast_expression: $ => prec(PREC.CAST, seq(
@@ -1850,10 +1879,13 @@ export default grammar({
     // continuing the access both need a reduction, and the `&` reduction
     // would win on precedence. So those accesses also take an lvalue operand
     // directly, which makes `.`, `[` and `(` a shift that outranks `&`.
-    _address_of_expression: $ => prec.right(PREC.UNARY, seq(
+    //
+    // The negative dynamic precedence keeps `(a) & b` a binary expression.
+    _address_of_expression: $ => prec.dynamic(-6, prec.right(PREC.UNARY, seq(
       '&',
-      $.lvalue_expression,
-    )),
+      // `&a++` is not valid C#, but the compiler parses it as `&(a++)`.
+      choice($.lvalue_expression, $.postfix_unary_expression),
+    ))),
 
     query_expression: $ => seq($.from_clause, $._query_body),
 
@@ -2005,7 +2037,7 @@ export default grammar({
 
     // Outranks a constant pattern so that `x is A`, `x is A.B` and `x is A<T>` are
     // type tests. As in Roslyn, a name that is really a constant parses this way too.
-    is_expression: $ => prec(PREC.REL, prec.dynamic(1, seq(
+    is_expression: $ => prec(PREC.REL, prec.dynamic(3, seq(
       field('left', $.expression),
       field('operator', 'is'),
       choice(
@@ -2014,18 +2046,45 @@ export default grammar({
       ),
     ))),
 
-    is_pattern_expression: $ => prec(PREC.REL, seq(
-      field('expression', $.expression),
-      'is',
-      field('pattern', $.pattern),
-    )),
+    // A `.` after the pattern always belongs to a name inside it: `x is A.B or C.D || y`
+    // must not read `.D` from the result of `x is A.B or C`. The second alternative takes
+    // that `.` and can never complete, so only the reading with the longer name is left.
+    is_pattern_expression: $ => choice(
+      prec(PREC.REL, seq(
+        field('expression', $.expression),
+        'is',
+        field('pattern', $.pattern),
+      )),
+      prec(PREC.REL, seq(
+        field('expression', $.expression),
+        'is',
+        prec(PREC.DOT + 1, seq(field('pattern', $.pattern), '.')),
+        $._skipped_text_never,
+      )),
+    ),
 
     cast_expression: $ => prec(PREC.CAST, prec.dynamic(1, seq( // higher than invocation, lower than binary
       '(',
-      field('type', $.type),
+      choice(
+        field('type', $.type),
+        // As in Roslyn, `(A<B>)[0]` casts a collection expression although `(a)[0]` is an
+        // element access. `(A<B>) - 1` is still a subtraction.
+        field('type', $._generic_cast_type),
+      ),
       ')',
       field('value', $.expression),
     ))),
+
+    _generic_cast_type: $ => prec.dynamic(4, choice(
+      $.generic_name,
+      alias($._qualified_generic_name, $.qualified_name),
+    )),
+
+    _qualified_generic_name: $ => prec(PREC.DOT, seq(
+      field('qualifier', $._name),
+      '.',
+      field('name', $.generic_name),
+    )),
 
     checked_expression: $ => seq(
       choice('checked', 'unchecked'),
@@ -2119,7 +2178,13 @@ export default grammar({
 
     interpolation_alignment_clause: $ => seq(',', $.expression),
 
-    interpolation_format_clause: _ => seq(':', /[^}"]+/),
+    // The scanner's token always wins. The pattern stays as an alternative because of what it does
+    // to the generated lexer: without it, the CLI groups lexer states in a way that parses all
+    // code about 15% slower.
+    interpolation_format_clause: $ => seq(
+      ':',
+      optional(choice($._interpolation_format_text, /[^}"]+/)),
+    ),
 
     member_access_expression: $ => prec(PREC.DOT, seq(
       // An lvalue operand continues the access after `&`: see `_address_of_expression`.
@@ -2262,7 +2327,9 @@ export default grammar({
       $.initializer_expression,
     ),
 
-    collection_expression: $ => seq(
+    // The negative dynamic precedence keeps `(a)[0]` an element access rather than a cast
+    // (see `cast_expression`).
+    collection_expression: $ => prec.dynamic(-4, seq(
       '[',
       optional(choice(
         // C# 15 collection expression arguments: `with(...)` is only valid
@@ -2272,7 +2339,7 @@ export default grammar({
         $._collection_items,
       )),
       ']',
-    ),
+    )),
 
     with_element: $ => prec.dynamic(2, seq('with', field('arguments', $.argument_list))),
 
@@ -2392,10 +2459,11 @@ export default grammar({
       optional($.initializer_expression),
     )),
 
-    range_expression: $ => prec.right(PREC.RANGE, seq(
-      optional($.expression),
-      $._range_tail,
-    )),
+    range_expression: $ => choice(
+      prec.right(PREC.RANGE, seq($.expression, $._range_tail)),
+      // Keeps `(a) .. b` a range from `a` rather than a cast of `.. b`.
+      prec.dynamic(-6, prec.right(PREC.RANGE, $._range_tail)),
+    ),
 
     _range_tail: $ => prec.right(PREC.RANGE, seq(
       '..',

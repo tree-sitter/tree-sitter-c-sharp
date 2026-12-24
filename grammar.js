@@ -2754,7 +2754,7 @@ export default grammar({
       $._preproc_newline,
     ),
 
-    // A file name has no escape sequences: `"C:\dir\"` is complete.
+    // A string in `#line` or `#pragma checksum` has no escape sequences: `"C:\dir\"` is complete.
     _preproc_file_name: $ => seq(
       '"',
       // `_skipped_text_never` tells the scanner it is inside a string: see `string_literal`.
@@ -2798,7 +2798,10 @@ export default grammar({
           alias($._preproc_pragma_warning_text, $.preproc_arg),
         ))),
         seq(
-          'checksum', $.string_literal, $.string_literal, $.string_literal,
+          'checksum',
+          alias($._preproc_file_name, $.string_literal),
+          alias($._preproc_file_name, $.string_literal),
+          alias($._preproc_file_name, $.string_literal),
           optional(alias($._preproc_trailing_text, $.preproc_arg)),
         ),
         alias($._preproc_pragma_text, $.preproc_arg),

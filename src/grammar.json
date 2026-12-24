@@ -13200,16 +13200,31 @@
                       "value": "checksum"
                     },
                     {
-                      "type": "SYMBOL",
-                      "name": "string_literal"
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_preproc_file_name"
+                      },
+                      "named": true,
+                      "value": "string_literal"
                     },
                     {
-                      "type": "SYMBOL",
-                      "name": "string_literal"
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_preproc_file_name"
+                      },
+                      "named": true,
+                      "value": "string_literal"
                     },
                     {
-                      "type": "SYMBOL",
-                      "name": "string_literal"
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_preproc_file_name"
+                      },
+                      "named": true,
+                      "value": "string_literal"
                     },
                     {
                       "type": "CHOICE",

@@ -812,6 +812,105 @@ class C {
       (string_literal_content))))
 
 ================================================================================
+#pragma checksum file name with backslashes
+================================================================================
+
+#pragma checksum "D:\k\Mvc\test\WebSites\RazorBuildWebSite\Pages\Rzc\Page.cshtml" "{ff1816ec-aa5e-4d10-87f7-6f4963833460}" "994150b02ce31b2e2bc6f6e84a5b2018c2517527"
+namespace ChecksumRepro;
+public class Example { public int Value => 1; }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_pragma
+    (string_literal
+      (string_literal_content))
+    (string_literal
+      (string_literal_content))
+    (string_literal
+      (string_literal_content)))
+  (file_scoped_namespace_declaration
+    name: (identifier)
+    (class_declaration
+      (modifier)
+      name: (identifier)
+      body: (declaration_list
+        (property_declaration
+          (modifier)
+          type: (predefined_type)
+          name: (identifier)
+          value: (arrow_expression_clause
+            (integer_literal)))))))
+
+================================================================================
+#pragma checksum strings have no escape sequences
+================================================================================
+
+#pragma checksum "D:\test\new\Page.cshtml" "{ff1816ec-aa5e-4d10-87f7-6f4963833460}" "00"
+#pragma checksum "D:\dir\" "{ff1816ec-aa5e-4d10-87f7-6f4963833460}" "00"
+#pragma checksum "\\server\share\u0041.cs" "{ff1816ec-aa5e-4d10-87f7-6f4963833460}" "00" // comment
+#pragma checksum "D:\a/*b//c.cs" "\" "\x" ; extra
+#pragma checksum "" "{ff1816ec-aa5e-4d10-87f7-6f4963833460}" ""
+class C {
+  #pragma checksum "D:\k\Page.cs" "{ff1816ec-aa5e-4d10-87f7-6f4963833460}" "00"
+  int a;
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_pragma
+    (string_literal
+      (string_literal_content))
+    (string_literal
+      (string_literal_content))
+    (string_literal
+      (string_literal_content)))
+  (preproc_pragma
+    (string_literal
+      (string_literal_content))
+    (string_literal
+      (string_literal_content))
+    (string_literal
+      (string_literal_content)))
+  (preproc_pragma
+    (string_literal
+      (string_literal_content))
+    (string_literal
+      (string_literal_content))
+    (string_literal
+      (string_literal_content))
+    (comment))
+  (preproc_pragma
+    (string_literal
+      (string_literal_content))
+    (string_literal
+      (string_literal_content))
+    (string_literal
+      (string_literal_content))
+    (preproc_arg))
+  (preproc_pragma
+    (string_literal)
+    (string_literal
+      (string_literal_content))
+    (string_literal))
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (preproc_pragma
+        (string_literal
+          (string_literal_content))
+        (string_literal
+          (string_literal_content))
+        (string_literal
+          (string_literal_content)))
+      (field_declaration
+        (variable_declaration
+          type: (predefined_type)
+          (variable_declarator
+            name: (identifier)))))))
+
+================================================================================
 Region text starting a delimited comment
 ================================================================================
 

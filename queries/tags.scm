@@ -12,11 +12,30 @@
 
 (interface_declaration name: (identifier) @name) @definition.interface
 
+(delegate_declaration name: (identifier) @name) @definition.class
+
 (method_declaration name: (identifier) @name) @definition.method
 
-(namespace_declaration name: (identifier) @name) @definition.module
+(constructor_declaration name: (identifier) @name) @definition.method
 
-(file_scoped_namespace_declaration name: (identifier) @name) @definition.module
+(local_function_statement name: (identifier) @name) @definition.function
+
+(property_declaration name: (identifier) @name) @definition.property
+
+(event_declaration name: (identifier) @name) @definition.event
+
+(event_field_declaration
+  (variable_declaration (variable_declarator name: (identifier) @name))) @definition.event
+
+(field_declaration
+  (variable_declaration (variable_declarator name: (identifier) @name))) @definition.field
+
+(enum_member_declaration name: (identifier) @name) @definition.constant
+
+; The name of a namespace is the full dotted name: `A.B` in `namespace A.B`.
+(namespace_declaration name: [(identifier) (qualified_name)] @name) @definition.module
+
+(file_scoped_namespace_declaration name: [(identifier) (qualified_name)] @name) @definition.module
 
 ;; References
 
@@ -60,10 +79,6 @@
     (qualified_name name: (generic_name (identifier) @name))
     (alias_qualified_name name: (identifier) @name)
     (alias_qualified_name name: (generic_name (identifier) @name))
-    (primary_constructor_base_type type: (identifier) @name)
-    (primary_constructor_base_type type: (generic_name (identifier) @name))
-    (primary_constructor_base_type type: (qualified_name name: (identifier) @name))
-    (primary_constructor_base_type type: (qualified_name name: (generic_name (identifier) @name)))
   ])) @reference.class
 
 (interface_declaration (base_list
@@ -76,8 +91,11 @@
     (alias_qualified_name name: (generic_name (identifier) @name))
   ])) @reference.interface
 
-; `where T : Base`. The `T` is a type parameter, not a class.
-(type_parameter_constraint type:
+; Every node with a `type` field: variables, parameters, properties, casts, `new`,
+; `typeof`, patterns, constraints, `record E() : F()` and so on. Nullable, array,
+; pointer, ref and tuple element types have the field too, so this also finds the
+; `C` in `C?[]`.
+(_ type:
   [
     (identifier) @name
     (generic_name (identifier) @name)
@@ -85,12 +103,105 @@
     (qualified_name name: (generic_name (identifier) @name))
     (alias_qualified_name name: (identifier) @name)
     (alias_qualified_name name: (generic_name (identifier) @name))
-  ]) @reference.class
+  ] @reference.class)
 
-(object_creation_expression type: (identifier) @name) @reference.class
+; Return types of methods and function pointers.
+(_ returns:
+  [
+    (identifier) @name
+    (generic_name (identifier) @name)
+    (qualified_name name: (identifier) @name)
+    (qualified_name name: (generic_name (identifier) @name))
+    (alias_qualified_name name: (identifier) @name)
+    (alias_qualified_name name: (generic_name (identifier) @name))
+  ] @reference.class)
 
-(variable_declaration type: (identifier) @name) @reference.class
+; `x as C` and `x is C`. The syntax does not say whether the name after `is` is a type
+; or a constant. Directly after `is` it is most often a type, so it is tagged. In other
+; patterns, such as `case C:` and `is not C`, a plain name is not.
+(as_expression right:
+  [
+    (identifier) @name
+    (generic_name (identifier) @name)
+    (qualified_name name: (identifier) @name)
+    (qualified_name name: (generic_name (identifier) @name))
+    (alias_qualified_name name: (identifier) @name)
+    (alias_qualified_name name: (generic_name (identifier) @name))
+  ] @reference.class)
 
-(invocation_expression function: (member_access_expression name: (identifier) @name)) @reference.send
+(is_expression right:
+  [
+    (identifier) @name
+    (generic_name (identifier) @name)
+    (qualified_name name: (identifier) @name)
+    (qualified_name name: (generic_name (identifier) @name))
+    (alias_qualified_name name: (identifier) @name)
+    (alias_qualified_name name: (generic_name (identifier) @name))
+  ] @reference.class)
 
-(invocation_expression function: (member_binding_expression name: (identifier) @name)) @reference.send
+; A generic name is never a constant.
+(constant_pattern (generic_name (identifier) @name) @reference.class)
+
+(attribute name:
+  [
+    (identifier) @name
+    (generic_name (identifier) @name)
+    (qualified_name name: (identifier) @name)
+    (qualified_name name: (generic_name (identifier) @name))
+    (alias_qualified_name name: (identifier) @name)
+    (alias_qualified_name name: (generic_name (identifier) @name))
+  ] @reference.class)
+
+(type_argument_list
+  [
+    (identifier) @name
+    (generic_name (identifier) @name)
+    (qualified_name name: (identifier) @name)
+    (qualified_name name: (generic_name (identifier) @name))
+    (alias_qualified_name name: (identifier) @name)
+    (alias_qualified_name name: (generic_name (identifier) @name))
+  ] @reference.class)
+
+(union_case_list
+  [
+    (identifier) @name
+    (generic_name (identifier) @name)
+    (qualified_name name: (identifier) @name)
+    (qualified_name name: (generic_name (identifier) @name))
+    (alias_qualified_name name: (identifier) @name)
+    (alias_qualified_name name: (generic_name (identifier) @name))
+  ] @reference.class)
+
+; `void IFoo.M()`
+(explicit_interface_specifier
+  [
+    (identifier) @name
+    (generic_name (identifier) @name)
+    (qualified_name name: (identifier) @name)
+    (qualified_name name: (generic_name (identifier) @name))
+    (alias_qualified_name name: (identifier) @name)
+    (alias_qualified_name name: (generic_name (identifier) @name))
+  ] @reference.interface)
+
+; Calls
+
+((invocation_expression function:
+  [
+    (identifier) @name
+    (generic_name (identifier) @name)
+  ]) @reference.send
+  (#not-eq? @name "nameof"))
+
+(invocation_expression function:
+  (member_access_expression name:
+    [
+      (identifier) @name
+      (generic_name (identifier) @name)
+    ])) @reference.send
+
+(invocation_expression function:
+  (member_binding_expression name:
+    [
+      (identifier) @name
+      (generic_name (identifier) @name)
+    ])) @reference.send

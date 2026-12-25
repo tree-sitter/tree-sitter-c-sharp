@@ -371,3 +371,57 @@ namespace A
       (class_declaration
         name: (identifier)
         body: (declaration_list)))))
+
+================================================================================
+Unicode whitespace before tokens the scanner reads
+================================================================================
+
+namespace A
+{
+    class B { }﻿;
+    class C { } /* c */﻿ ;
+}
+x =﻿"""a""";
+x =﻿$"{b}";
+x = (ref y,﻿z) => y;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (namespace_declaration
+    name: (identifier)
+    body: (declaration_list
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list))
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list)
+        (comment))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (raw_string_literal
+          (raw_string_start)
+          (raw_string_content)
+          (raw_string_end)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (interpolated_string_expression
+          (interpolation_start)
+          (interpolation
+            (interpolation_brace)
+            (identifier)
+            (interpolation_brace))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          parameters: (implicit_parameter)
+          body: (identifier))))))

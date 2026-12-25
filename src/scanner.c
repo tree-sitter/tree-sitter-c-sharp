@@ -81,6 +81,21 @@ static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
 
 static inline void skip(TSLexer *lexer) { lexer->advance(lexer, true); }
 
+// C# line terminators, and the whitespace that may come before a directive's `#`.
+static inline bool is_line_break(int32_t c) {
+    return c == '\n' || c == '\r' || c == 0x85 || c == 0x2028 || c == 0x2029;
+}
+
+static inline bool is_line_space(int32_t c) {
+    return c == ' ' || c == '\t' || c == '\v' || c == '\f' || c == 0xA0 || c == 0x1680 ||
+           (c >= 0x2000 && c <= 0x200A) || c == 0x202F || c == 0x205F || c == 0x3000;
+}
+
+// Match the grammar extras independently of the process locale.
+static inline bool is_extras_space(int32_t c) {
+    return is_line_space(c) || is_line_break(c) || c == 0xFEFF;
+}
+
 // ---- Helpers for LAMBDA_PAREN_OPEN scanning ---------------------------
 
 static inline bool is_id_start(int32_t c) {
@@ -97,7 +112,7 @@ static inline bool is_id_continue(int32_t c) {
 static void skip_ws_and_comments(TSLexer *lexer) {
     for (;;) {
         int32_t c = lexer->lookahead;
-        if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
+        if (is_extras_space(c)) {
             advance(lexer);
         } else if (c == '/') {
             advance(lexer);
@@ -144,16 +159,6 @@ static size_t consume_identifier_into(TSLexer *lexer, char *buf, size_t max) {
 static bool buf_equals(const char *buf, size_t n, const char *kw) {
     size_t klen = strlen(kw);
     return n == klen && memcmp(buf, kw, klen) == 0;
-}
-
-// C# line terminators, and the whitespace that may come before a directive's `#`.
-static inline bool is_line_break(int32_t c) {
-    return c == '\n' || c == '\r' || c == 0x85 || c == 0x2028 || c == 0x2029;
-}
-
-static inline bool is_line_space(int32_t c) {
-    return c == ' ' || c == '\t' || c == '\v' || c == '\f' || c == 0xA0 || c == 0x1680 ||
-           (c >= 0x2000 && c <= 0x200A) || c == 0x202F || c == 0x205F || c == 0x3000;
 }
 
 // ---- Text that hides a branch-ending directive line ----
@@ -392,7 +397,7 @@ static LambdaScanResult scan_lambda_paren_open(TSLexer *lexer) {
     // an extra (not part of any token), so even on NO_PAREN return the
     // wrapper's fall-through into other handlers is safe — those
     // handlers do their own whitespace skipping.
-    while (iswspace(lexer->lookahead)) {
+    while (is_extras_space(lexer->lookahead)) {
         skip(lexer);
     }
     if (lexer->lookahead != '(') return LAMBDA_SCAN_NO_PAREN;
@@ -480,14 +485,9 @@ static LambdaScanResult scan_lambda_paren_open(TSLexer *lexer) {
 #undef BAIL
 
 
-// Match the grammar extras independently of the process locale.
-static bool is_member_access_space(int32_t c) {
-    return is_line_space(c) || is_line_break(c) || c == 0xFEFF;
-}
-
 static bool skip_member_access_trivia(TSLexer *lexer) {
     for (;;) {
-        while (is_member_access_space(lexer->lookahead)) advance(lexer);
+        while (is_extras_space(lexer->lookahead)) advance(lexer);
         if (lexer->lookahead != '/') return true;
         advance(lexer);
         if (lexer->lookahead == '/') {
@@ -938,7 +938,7 @@ static bool semicolon_follows_comments(TSLexer *lexer, bool in_if) {
         } else {
             return false;
         }
-        while (iswspace(lexer->lookahead) || is_line_break(lexer->lookahead)) advance(lexer);
+        while (is_extras_space(lexer->lookahead)) advance(lexer);
     }
     return lexer->lookahead == ';';
 }
@@ -1089,7 +1089,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     // even if another `>` follows it, as in `o as Box<int> > limit`.
     if (valid_symbols[LESS_THAN] && !valid_symbols[TYPE_OPERAND_END] && !error_recovery && !valid_symbols[OPT_SEMI]) {
         if (!in_string) {
-            while (is_member_access_space(lexer->lookahead)) skip(lexer);
+            while (is_extras_space(lexer->lookahead)) skip(lexer);
         }
         if (lexer->lookahead == '<') {
             advance(lexer);
@@ -1132,14 +1132,14 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     // the scan runs again in the next state. SKIPPED_TEXT_NEVER is valid inside a plain string,
     // whose content the grammar lexes itself: there `"/*"` is text.
     if (scanner->if_depth > 0 && !in_string && !valid_symbols[OPT_SEMI] && !valid_symbols[SKIPPED_TEXT_NEVER]) {
-        while (iswspace(lexer->lookahead) || is_line_break(lexer->lookahead)) {
+        while (is_extras_space(lexer->lookahead)) {
             skip(lexer);
         }
         if (lexer->lookahead == '/') return scan_hazard_comment(lexer);
     }
 
     if (valid_symbols[CONDITIONAL_MEMBER_QUESTION]) {
-        while (is_member_access_space(lexer->lookahead)) {
+        while (is_extras_space(lexer->lookahead)) {
             skip(lexer);
         }
         if (lexer->lookahead == '?') {
@@ -1161,7 +1161,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         lexer->result_symbol = OPT_SEMI;
         // The `;` can be on a later line. Without one the token ends here, before any whitespace.
         lexer->mark_end(lexer);
-        while (iswspace(lexer->lookahead) || is_line_break(lexer->lookahead)) {
+        while (is_extras_space(lexer->lookahead)) {
             skip(lexer);
         }
         if (lexer->lookahead == ';') {
@@ -1179,7 +1179,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     }
 
     if (valid_symbols[RAW_STRING_START]) {
-        while (iswspace(lexer->lookahead)) {
+        while (is_extras_space(lexer->lookahead)) {
             skip(lexer);
         }
 
@@ -1248,7 +1248,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
 
     if (valid_symbols[INTERPOLATION_REGULAR_START] || valid_symbols[INTERPOLATION_VERBATIM_START] ||
         valid_symbols[INTERPOLATION_RAW_START]) {
-        while (iswspace(lexer->lookahead)) {
+        while (is_extras_space(lexer->lookahead)) {
             skip(lexer);
         }
 
@@ -1430,7 +1430,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         uint8_t brace_advanced = 0;
         Interpolation *current_interpolation = array_back(&scanner->interpolation_stack);
 
-        while (iswspace(lexer->lookahead)) {
+        while (is_extras_space(lexer->lookahead)) {
             advance(lexer);
         }
 

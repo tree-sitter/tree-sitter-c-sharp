@@ -340,7 +340,8 @@ namespace A
 {
     class B { } // c
     ;
-    enum C { D } /* c */ ;
+    enum C { D } /* c */ // d
+    /* e */ ;
     class E { } // not followed by a semicolon
     class F { }
 }
@@ -360,6 +361,8 @@ namespace A
         body: (enum_member_declaration_list
           (enum_member_declaration
             name: (identifier)))
+        (comment)
+        (comment)
         (comment))
       (class_declaration
         name: (identifier)

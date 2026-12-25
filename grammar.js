@@ -213,6 +213,8 @@ export default grammar({
     // The text of an interpolation's format clause, up to its `}`. Read by the scanner because
     // only it knows whether a `"` is escaped, and so that `//` does not start a comment.
     $._interpolation_format_text,
+    // Nothing, at a comment that comes before the `;` ending a type or namespace.
+    $._semi_after_comments,
   ],
 
   extras: $ => [
@@ -361,7 +363,7 @@ export default grammar({
       'namespace',
       field('name', $._name),
       field('body', alias($._namespace_body, $.declaration_list)),
-      $._optional_semi,
+      $._declaration_end,
     ),
 
     // A namespace body may start with `extern alias` directives. In a type body
@@ -428,7 +430,7 @@ export default grammar({
     enum_declaration: $ => seq(
       $._enum_declaration_initializer,
       choice(
-        seq(field('body', $.enum_member_declaration_list), $._optional_semi),
+        seq(field('body', $.enum_member_declaration_list), $._declaration_end),
         ';',
       ),
     ),
@@ -538,7 +540,7 @@ export default grammar({
     ),
 
     _declaration_list_body: $ => choice(
-      seq(field('body', $.declaration_list), $._optional_semi),
+      seq(field('body', $.declaration_list), $._declaration_end),
       ';',
     ),
 
@@ -658,6 +660,13 @@ export default grammar({
       field('type', $.type),
       field('parameters', $.parameter_list),
       $._function_body,
+    ),
+
+    // The marker settles that a `;` follows, so that the scanner looks past the comments once
+    // and not again after each of them.
+    _declaration_end: $ => choice(
+      $._optional_semi,
+      seq($._semi_after_comments, $._optional_semi),
     ),
 
     declaration_list: $ => seq(

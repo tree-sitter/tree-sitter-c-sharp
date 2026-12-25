@@ -41,6 +41,7 @@ enum TokenType {
     DESTRUCTOR_IF,
     DESTRUCTOR_ENDIF,
     INTERPOLATION_FORMAT_TEXT,
+    SEMI_AFTER_COMMENTS,
 };
 
 typedef enum {
@@ -1166,10 +1167,13 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         if (lexer->lookahead == ';') {
             advance(lexer);
             lexer->mark_end(lexer);
-        } else if (lexer->lookahead == '/' && semicolon_follows_comments(lexer, scanner->if_depth > 0)) {
-            // The grammar takes the comment, then this runs again. Only when there is a `;`:
-            // any other comment comes after the declaration, not inside it.
-            return false;
+        } else if (lexer->lookahead == '/') {
+            // After the marker, the grammar takes each comment before the `;`. Without a `;`, a
+            // comment comes after the declaration, not inside it.
+            if (!valid_symbols[SEMI_AFTER_COMMENTS]) return false;
+            if (semicolon_follows_comments(lexer, scanner->if_depth > 0)) {
+                lexer->result_symbol = SEMI_AFTER_COMMENTS;
+            }
         }
         return true;
     }

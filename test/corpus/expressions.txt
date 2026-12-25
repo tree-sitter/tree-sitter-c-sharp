@@ -7710,3 +7710,65 @@ x = new int[a[1] * b];
                     (argument
                       (integer_literal))))
                 right: (identifier)))))))))
+
+================================================================================
+Positional pattern of constants
+================================================================================
+
+x = a switch { (true, false) => 1, (false, _) => 2, (B.C, 1) => 3 };
+x = a is (true, false);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (switch_expression
+          (identifier)
+          (switch_expression_arm
+            (recursive_pattern
+              (positional_pattern_clause
+                (subpattern
+                  (constant_pattern
+                    (boolean_literal)))
+                (subpattern
+                  (constant_pattern
+                    (boolean_literal)))))
+            (integer_literal))
+          (switch_expression_arm
+            (recursive_pattern
+              (positional_pattern_clause
+                (subpattern
+                  (constant_pattern
+                    (boolean_literal)))
+                (subpattern
+                  (discard))))
+            (integer_literal))
+          (switch_expression_arm
+            (recursive_pattern
+              (positional_pattern_clause
+                (subpattern
+                  (constant_pattern
+                    (member_access_expression
+                      expression: (identifier)
+                      name: (identifier))))
+                (subpattern
+                  (constant_pattern
+                    (integer_literal)))))
+            (integer_literal))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            (positional_pattern_clause
+              (subpattern
+                (constant_pattern
+                  (boolean_literal)))
+              (subpattern
+                (constant_pattern
+                  (boolean_literal))))))))))

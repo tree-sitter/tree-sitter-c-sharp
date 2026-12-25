@@ -1482,6 +1482,7 @@ export default grammar({
     // `x is a?.B()`.
     // `type_pattern` comes just below, so a name that could be either is a constant, as
     // in Roslyn.
+    // A tuple is not a constant: `(1, 2)` is a positional pattern.
     // A looser operator is only part of the constant when it cannot apply to the
     // whole `is` expression: `case A | B:`, but `(x is null) || y`.
     constant_pattern: $ => choice(
@@ -1505,7 +1506,6 @@ export default grammar({
         $._simple_name,
         $.literal,
       )),
-      $.tuple_expression,
     ),
 
     // The binary operators that bind tighter than `is`.
@@ -1631,9 +1631,7 @@ export default grammar({
       '}',
     )),
 
-    // Takes back the precedence that its pattern gets for outranking `is_expression`, so
-    // that `(A, B)` is chosen between a tuple and a positional pattern on its shape alone.
-    subpattern: $ => prec.dynamic(-2, prec.right(seq(
+    subpattern: $ => prec.right(seq(
       optional(
         choice(
           seq($.expression, ':'),
@@ -1641,7 +1639,7 @@ export default grammar({
         ),
       ),
       $.pattern,
-    ))),
+    )),
 
     // The operand ends at the first operator that does not bind tighter than a
     // comparison: `x is > 1 && y` is `(x is > 1) && y`.

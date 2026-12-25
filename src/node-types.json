@@ -1972,10 +1972,6 @@
           "named": true
         },
         {
-          "type": "tuple_expression",
-          "named": true
-        },
-        {
           "type": "typeof_expression",
           "named": true
         }

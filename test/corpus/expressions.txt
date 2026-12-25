@@ -7772,3 +7772,238 @@ x = a is (true, false);
               (subpattern
                 (constant_pattern
                   (boolean_literal))))))))))
+
+================================================================================
+Multiplication by a dereference in a tuple
+================================================================================
+
+x = (a * *b, a[i] * *c);
+x = new A(a[i] * b, c);
+(A** p, A** q) = x;
+foreach ((A** p, A** q) in x) { }
+using (a[i] * b) { }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (tuple_expression
+          (argument
+            (binary_expression
+              left: (identifier)
+              right: (prefix_unary_expression
+                (identifier))))
+          (argument
+            (binary_expression
+              left: (element_access_expression
+                expression: (identifier)
+                subscript: (bracketed_argument_list
+                  (argument
+                    (identifier))))
+              right: (prefix_unary_expression
+                (identifier))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (object_creation_expression
+          type: (identifier)
+          arguments: (argument_list
+            (argument
+              (binary_expression
+                left: (element_access_expression
+                  expression: (identifier)
+                  subscript: (bracketed_argument_list
+                    (argument
+                      (identifier))))
+                right: (identifier)))
+            (argument
+              (identifier)))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (tuple_expression
+          (argument
+            (binary_expression
+              left: (identifier)
+              right: (prefix_unary_expression
+                (identifier))))
+          (argument
+            (binary_expression
+              left: (identifier)
+              right: (prefix_unary_expression
+                (identifier)))))
+        right: (identifier))))
+  (global_statement
+    (foreach_statement
+      left: (tuple_expression
+        (argument
+          (binary_expression
+            left: (identifier)
+            right: (prefix_unary_expression
+              (identifier))))
+        (argument
+          (binary_expression
+            left: (identifier)
+            right: (prefix_unary_expression
+              (identifier)))))
+      right: (identifier)
+      body: (block)))
+  (global_statement
+    (using_statement
+      (binary_expression
+        left: (element_access_expression
+          expression: (identifier)
+          subscript: (bracketed_argument_list
+            (argument
+              (identifier))))
+        right: (identifier))
+      body: (block))))
+
+================================================================================
+Constant pattern with a unary operator after a multiplication
+================================================================================
+
+x = y is a * -b;
+x = y is a[i] * *b;
+x = y is A** p;
+x = y switch { a * *b => 1 };
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (constant_pattern
+            (binary_expression
+              left: (identifier)
+              right: (prefix_unary_expression
+                (identifier))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (constant_pattern
+            (binary_expression
+              left: (element_access_expression
+                expression: (identifier)
+                subscript: (bracketed_argument_list
+                  (argument
+                    (identifier))))
+              right: (prefix_unary_expression
+                (identifier))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (constant_pattern
+            (binary_expression
+              left: (identifier)
+              right: (prefix_unary_expression
+                (identifier))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (switch_expression
+          (identifier)
+          (switch_expression_arm
+            (constant_pattern
+              (binary_expression
+                left: (identifier)
+                right: (prefix_unary_expression
+                  (identifier))))
+            (integer_literal)))))))
+
+================================================================================
+Positional pattern declaring a variable of a generic type
+================================================================================
+
+x = y is A(B<C> d);
+x = y is A(B<C> d, 1);
+x = y switch { A(B<C> d) => d };
+switch (y) { case A(B<C> d): break; }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            type: (identifier)
+            (positional_pattern_clause
+              (subpattern
+                (declaration_pattern
+                  type: (generic_name
+                    (identifier)
+                    (type_argument_list
+                      (identifier)))
+                  name: (identifier)))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            type: (identifier)
+            (positional_pattern_clause
+              (subpattern
+                (declaration_pattern
+                  type: (generic_name
+                    (identifier)
+                    (type_argument_list
+                      (identifier)))
+                  name: (identifier)))
+              (subpattern
+                (constant_pattern
+                  (integer_literal)))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (switch_expression
+          (identifier)
+          (switch_expression_arm
+            (recursive_pattern
+              type: (identifier)
+              (positional_pattern_clause
+                (subpattern
+                  (declaration_pattern
+                    type: (generic_name
+                      (identifier)
+                      (type_argument_list
+                        (identifier)))
+                    name: (identifier)))))
+            (identifier))))))
+  (global_statement
+    (switch_statement
+      value: (identifier)
+      body: (switch_body
+        (switch_section
+          (recursive_pattern
+            type: (identifier)
+            (positional_pattern_clause
+              (subpattern
+                (declaration_pattern
+                  type: (generic_name
+                    (identifier)
+                    (type_argument_list
+                      (identifier)))
+                  name: (identifier)))))
+          (break_statement))))))

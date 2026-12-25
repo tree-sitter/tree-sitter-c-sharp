@@ -3829,7 +3829,7 @@
                       },
                       {
                         "type": "PREC_DYNAMIC",
-                        "value": -1,
+                        "value": -15,
                         "content": {
                           "type": "SYMBOL",
                           "name": "declaration_expression"
@@ -4596,8 +4596,12 @@
       "type": "CHOICE",
       "members": [
         {
-          "type": "SYMBOL",
-          "name": "array_type"
+          "type": "PREC_DYNAMIC",
+          "value": -20,
+          "content": {
+            "type": "SYMBOL",
+            "name": "array_type"
+          }
         },
         {
           "type": "SYMBOL",
@@ -6473,7 +6477,7 @@
         },
         {
           "type": "PREC_DYNAMIC",
-          "value": 5,
+          "value": 17,
           "content": {
             "type": "ALIAS",
             "content": {
@@ -6502,7 +6506,7 @@
         },
         {
           "type": "PREC_DYNAMIC",
-          "value": 50,
+          "value": 22,
           "content": {
             "type": "ALIAS",
             "content": {

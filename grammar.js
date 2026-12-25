@@ -928,18 +928,18 @@ export default grammar({
 
     argument_list: $ => seq('(', commaSep($.argument), ')'),
 
-    // A declaration is only valid after `out`, so `M(t * x)` multiplies and
-    // `M(a < b, c > d)` compares. Without `out` it stays available for error
-    // tolerance, below every expression, including a `generic_name`.
     // Keywords elsewhere, but only a name can come before the `:` of an argument.
     // A rule of their own adds far fewer parser states than listing them inline.
     _keyword_argument_name: _ => choice('async', 'await'),
 
+    // A declaration is only valid after `out`, so `M(t * x)` multiplies and
+    // `M(a < b, c > d)` compares. Without `out` it stays available for error
+    // tolerance, below every expression, including a `generic_name`.
     argument: $ => argumentRule($, -(PREC.GENERIC + 2)),
 
     // `(A<B> a, C b) = t` declares variables, so a generic type still wins here,
-    // while `(a * b, c)` remains a multiplication.
-    _tuple_argument: $ => argumentRule($, -1),
+    // while `(a * b, c)` and `(a * *b, c)` remain multiplications.
+    _tuple_argument: $ => argumentRule($, -15),
 
     _parenthesized_operand: $ => seq(
       '(',
@@ -1082,7 +1082,8 @@ export default grammar({
     pointer_type: $ => seq(field('type', $._pointer_base_type), '*'),
 
     _pointer_base_type: $ => choice(
-      $.array_type,
+      // Keeps `(a[i] * *b, c)` a multiplication, not a declaration of type `a[i]**`.
+      prec.dynamic(-20, $.array_type),
       $._name,
       $.nullable_type,
       $.pointer_type,
@@ -1487,11 +1488,13 @@ export default grammar({
     // whole `is` expression: `case A | B:`, but `(x is null) || y`.
     constant_pattern: $ => choice(
       prec.dynamic(-1, alias($._loose_binary_expression, $.binary_expression)),
-      prec.dynamic(5, alias($._tight_binary_expression, $.binary_expression)),
+      // High enough to outweigh the unary operators in `x is a * -b`.
+      prec.dynamic(17, alias($._tight_binary_expression, $.binary_expression)),
       prec.dynamic(5, $.postfix_unary_expression),
       prec.dynamic(5, $.conditional_access_expression),
-      // Far above `recursive_pattern`, whose subpatterns can add to its own precedence.
-      prec.dynamic(50, alias($._name_invocation_pattern, $.invocation_expression)),
+      // Far above `recursive_pattern`, whose subpatterns can add to its own precedence, but
+      // below one that declares a variable of a generic type: `x is A(B<C> d)`.
+      prec.dynamic(22, alias($._name_invocation_pattern, $.invocation_expression)),
       prec.dynamic(5, alias($._complex_invocation_expression, $.invocation_expression)),
       prec.dynamic(2, choice(
         $.checked_expression,

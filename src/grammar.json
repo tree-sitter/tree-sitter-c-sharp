@@ -2186,7 +2186,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_semi_after_comments"
+              "name": "_semi_after_extras"
             },
             {
               "type": "SYMBOL",
@@ -14314,7 +14314,7 @@
     },
     {
       "type": "SYMBOL",
-      "name": "_semi_after_comments"
+      "name": "_semi_after_extras"
     }
   ],
   "inline": [

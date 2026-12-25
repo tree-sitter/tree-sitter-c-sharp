@@ -213,8 +213,8 @@ export default grammar({
     // The text of an interpolation's format clause, up to its `}`. Read by the scanner because
     // only it knows whether a `"` is escaped, and so that `//` does not start a comment.
     $._interpolation_format_text,
-    // Nothing, at a comment that comes before the `;` ending a type or namespace.
-    $._semi_after_comments,
+    // Nothing, at a comment or directive that comes before the `;` ending a type or namespace.
+    $._semi_after_extras,
   ],
 
   extras: $ => [
@@ -662,11 +662,11 @@ export default grammar({
       $._function_body,
     ),
 
-    // The marker settles that a `;` follows, so that the scanner looks past the comments once
-    // and not again after each of them.
+    // The marker settles that a `;` follows, so that the scanner looks past the comments and
+    // directives before it once, and not again after each of them.
     _declaration_end: $ => choice(
       $._optional_semi,
-      seq($._semi_after_comments, $._optional_semi),
+      seq($._semi_after_extras, $._optional_semi),
     ),
 
     declaration_list: $ => seq(

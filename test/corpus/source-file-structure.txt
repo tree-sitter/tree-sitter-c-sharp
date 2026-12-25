@@ -425,3 +425,182 @@ x = (ref y,﻿z) => y;
           parameters: (implicit_parameter)
           parameters: (implicit_parameter)
           body: (identifier))))))
+
+================================================================================
+Directives before the semicolon that ends a type declaration
+================================================================================
+
+namespace A
+{
+    class B { }
+#region r
+    ;
+#endregion
+    enum C { D }
+#if X
+    // c
+    ;
+#else
+    struct E { }
+#endif
+    interface F { }
+#pragma warning disable
+#if X
+#else
+    ;
+#endif
+    /* c */ ;
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (namespace_declaration
+    name: (identifier)
+    body: (declaration_list
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list)
+        (preproc_region
+          content: (preproc_arg)))
+      (preproc_endregion)
+      (enum_declaration
+        name: (identifier)
+        body: (enum_member_declaration_list
+          (enum_member_declaration
+            name: (identifier)))
+        (preproc_if
+          condition: (identifier))
+        (comment))
+      (preproc_else)
+      (preproc_endif)
+      (interface_declaration
+        name: (identifier)
+        body: (declaration_list)
+        (preproc_pragma)
+        (preproc_if
+          condition: (identifier))
+        (preproc_else)
+        (preproc_endif)
+        (comment)))))
+
+================================================================================
+Directives after a type declaration without a semicolon
+================================================================================
+
+namespace A
+{
+#region r
+    class B { }
+#endregion
+#if X
+    class C { }
+#else
+    class C { int d; }
+#endif
+    // c
+    class E { }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (namespace_declaration
+    name: (identifier)
+    body: (declaration_list
+      (preproc_region
+        content: (preproc_arg))
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list))
+      (preproc_endregion)
+      (preproc_if
+        condition: (identifier))
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list))
+      (preproc_else)
+      (preproc_endif)
+      (comment)
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list)))))
+
+================================================================================
+Semicolon after each kind of type declaration in a file-scoped namespace
+================================================================================
+
+namespace A;
+
+class B { } // c
+;
+struct C { }
+;
+interface D { } /* c */ ;
+enum E { F } // c
+;
+record G(int h) { } // c
+;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (file_scoped_namespace_declaration
+    name: (identifier)
+    (class_declaration
+      name: (identifier)
+      body: (declaration_list)
+      (comment))
+    (struct_declaration
+      name: (identifier)
+      body: (declaration_list))
+    (interface_declaration
+      name: (identifier)
+      body: (declaration_list)
+      (comment))
+    (enum_declaration
+      name: (identifier)
+      body: (enum_member_declaration_list
+        (enum_member_declaration
+          name: (identifier)))
+      (comment))
+    (record_declaration
+      name: (identifier)
+      (parameter_list
+        (parameter
+          type: (predefined_type)
+          name: (identifier)))
+      body: (declaration_list)
+      (comment))))
+
+================================================================================
+Comments and directives between the closing braces of nested types
+================================================================================
+
+class A
+{
+    class B
+    {
+        class C { } // c
+    } /* d */
+#region r
+}
+#endregion
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list
+          (class_declaration
+            name: (identifier)
+            body: (declaration_list))
+          (comment)))
+      (comment)
+      (preproc_region
+        content: (preproc_arg))))
+  (preproc_endregion))

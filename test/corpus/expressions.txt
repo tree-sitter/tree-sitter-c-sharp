@@ -8007,3 +8007,455 @@ switch (y) { case A(B<C> d): break; }
                       (identifier)))
                   name: (identifier)))))
           (break_statement))))))
+
+================================================================================
+Comments and directives inside a less-than comparison
+================================================================================
+
+x = a < /* c */ b // d
+    >> 1;
+M(a < b,
+#if X
+    c > -1,
+#else
+    c > (d),
+#endif
+    e);
+x = a <
+#region r
+    b
+#endregion
+    >> 1;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (identifier)
+          (comment)
+          right: (binary_expression
+            left: (identifier)
+            (comment)
+            right: (integer_literal))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (binary_expression
+              left: (identifier)
+              right: (identifier)))
+          (preproc_if
+            condition: (identifier))
+          (argument
+            (binary_expression
+              left: (identifier)
+              right: (prefix_unary_expression
+                (integer_literal))))
+          (preproc_else)
+          (preproc_endif)
+          (argument
+            (identifier))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (identifier)
+          (preproc_region
+            content: (preproc_arg))
+          right: (binary_expression
+            left: (identifier)
+            (preproc_endregion)
+            right: (integer_literal)))))))
+
+================================================================================
+Comments and directives inside a type argument list
+================================================================================
+
+x = F<A, // c
+#if X
+    B
+#else
+    C
+#endif
+    >(d);
+x = (A< /* c */ B>
+#region r
+#endregion
+    *)p;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (invocation_expression
+          function: (generic_name
+            (identifier)
+            (type_argument_list
+              (identifier)
+              (comment)
+              (preproc_if
+                condition: (identifier))
+              (identifier)
+              (preproc_else)
+              (preproc_endif)))
+          arguments: (argument_list
+            (argument
+              (identifier)))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (cast_expression
+          type: (pointer_type
+            type: (generic_name
+              (identifier)
+              (type_argument_list
+                (comment)
+                (identifier)))
+            (preproc_region
+              content: (preproc_arg))
+            (preproc_endregion))
+          value: (identifier))))))
+
+================================================================================
+Comments and directives inside a generic pointer declaration
+================================================================================
+
+A<B> /* c */ * // d
+    p = q;
+A<B>*
+#if X
+    r
+#else
+    s
+#endif
+    = q;
+foreach (A<B>* /* c */ t
+#region u
+#endregion
+    in x) { }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (pointer_type
+          type: (generic_name
+            (identifier)
+            (type_argument_list
+              (identifier)))
+          (comment))
+        (comment)
+        (variable_declarator
+          name: (identifier)
+          (identifier)))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (pointer_type
+          type: (generic_name
+            (identifier)
+            (type_argument_list
+              (identifier))))
+        (preproc_if
+          condition: (identifier))
+        (variable_declarator
+          name: (identifier)
+          (preproc_else)
+          (preproc_endif)
+          (identifier)))))
+  (global_statement
+    (foreach_statement
+      type: (pointer_type
+        type: (generic_name
+          (identifier)
+          (type_argument_list
+            (identifier))))
+      (comment)
+      left: (identifier)
+      (preproc_region
+        content: (preproc_arg))
+      (preproc_endregion)
+      right: (identifier)
+      body: (block))))
+
+================================================================================
+Comments and directives in a lambda parameter list with modifiers
+================================================================================
+
+x = ( /* c */ ref y, // d
+#if X
+    ref z
+#else
+    ref w
+#endif
+    ) /* e */
+#region r
+#endregion
+    => 1;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          (comment)
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          (comment)
+          (preproc_if
+            condition: (identifier))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          (preproc_else)
+          (preproc_endif)
+          (comment)
+          (preproc_region
+            content: (preproc_arg))
+          (preproc_endregion)
+          body: (integer_literal))))))
+
+================================================================================
+Comments and directives between the parts of a conditional member access
+================================================================================
+
+x = a? /* c */ .b? // d
+    .e;
+x = a?
+#if X
+    .b
+#else
+    .c
+#endif
+    ;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (conditional_access_expression
+          condition: (identifier)
+          (comment)
+          (conditional_access_expression
+            condition: (member_binding_expression
+              name: (identifier))
+            (comment)
+            (member_binding_expression
+              name: (identifier)))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (conditional_access_expression
+          condition: (identifier)
+          (preproc_if
+            condition: (identifier))
+          (member_binding_expression
+            name: (identifier))))
+      (preproc_else)
+      (preproc_endif))))
+
+================================================================================
+Multiplication of an array element in constructor arguments
+================================================================================
+
+x = new(a[i] * *b, c);
+record A(int b) : C(d[b] * *e, f) { }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (implicit_object_creation_expression
+          (argument_list
+            (argument
+              (binary_expression
+                left: (element_access_expression
+                  expression: (identifier)
+                  subscript: (bracketed_argument_list
+                    (argument
+                      (identifier))))
+                right: (prefix_unary_expression
+                  (identifier))))
+            (argument
+              (identifier)))))))
+  (record_declaration
+    name: (identifier)
+    (parameter_list
+      (parameter
+        type: (predefined_type)
+        name: (identifier)))
+    (base_list
+      (primary_constructor_base_type
+        type: (identifier)
+        (argument_list
+          (argument
+            (binary_expression
+              left: (element_access_expression
+                expression: (identifier)
+                subscript: (bracketed_argument_list
+                  (argument
+                    (identifier))))
+              right: (prefix_unary_expression
+                (identifier))))
+          (argument
+            (identifier)))))
+    body: (declaration_list)))
+
+================================================================================
+Constant multiplication pattern inside other patterns
+================================================================================
+
+x = y is a * -b && z;
+x = y is a[i] * -b or c;
+x = y is { P: a * -b };
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (is_pattern_expression
+            expression: (identifier)
+            pattern: (constant_pattern
+              (binary_expression
+                left: (identifier)
+                right: (prefix_unary_expression
+                  (identifier)))))
+          right: (identifier)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (or_pattern
+            left: (constant_pattern
+              (binary_expression
+                left: (element_access_expression
+                  expression: (identifier)
+                  subscript: (bracketed_argument_list
+                    (argument
+                      (identifier))))
+                right: (prefix_unary_expression
+                  (identifier))))
+            right: (constant_pattern
+              (identifier)))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            (property_pattern_clause
+              (subpattern
+                (identifier)
+                (constant_pattern
+                  (binary_expression
+                    left: (identifier)
+                    right: (prefix_unary_expression
+                      (identifier))))))))))))
+
+================================================================================
+Positional pattern declaring a generic variable next to other subpatterns
+================================================================================
+
+x = y is A(1, B<C> d) && z;
+x = y is A.B(C<D> e, { P: 1 }, _);
+x = y is A(B<C> d) or E;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (is_pattern_expression
+            expression: (identifier)
+            pattern: (recursive_pattern
+              type: (identifier)
+              (positional_pattern_clause
+                (subpattern
+                  (constant_pattern
+                    (integer_literal)))
+                (subpattern
+                  (declaration_pattern
+                    type: (generic_name
+                      (identifier)
+                      (type_argument_list
+                        (identifier)))
+                    name: (identifier))))))
+          right: (identifier)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            type: (qualified_name
+              qualifier: (identifier)
+              name: (identifier))
+            (positional_pattern_clause
+              (subpattern
+                (declaration_pattern
+                  type: (generic_name
+                    (identifier)
+                    (type_argument_list
+                      (identifier)))
+                  name: (identifier)))
+              (subpattern
+                (recursive_pattern
+                  (property_pattern_clause
+                    (subpattern
+                      (identifier)
+                      (constant_pattern
+                        (integer_literal))))))
+              (subpattern
+                (discard))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (or_pattern
+            left: (recursive_pattern
+              type: (identifier)
+              (positional_pattern_clause
+                (subpattern
+                  (declaration_pattern
+                    type: (generic_name
+                      (identifier)
+                      (type_argument_list
+                        (identifier)))
+                    name: (identifier)))))
+            right: (constant_pattern
+              (identifier))))))))

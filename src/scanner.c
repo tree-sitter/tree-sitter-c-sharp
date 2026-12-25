@@ -41,7 +41,7 @@ enum TokenType {
     DESTRUCTOR_IF,
     DESTRUCTOR_ENDIF,
     INTERPOLATION_FORMAT_TEXT,
-    SEMI_AFTER_COMMENTS,
+    SEMI_AFTER_EXTRAS,
 };
 
 typedef enum {
@@ -106,40 +106,6 @@ static inline bool is_id_continue(int32_t c) {
     return c == '_' || iswalnum(c);
 }
 
-// Skip whitespace, line comments (//...), and block comments (/* ... */).
-// Does NOT skip preprocessor directives — simple-lambda parameter lists
-// cannot legally contain them.
-static void skip_ws_and_comments(TSLexer *lexer) {
-    for (;;) {
-        int32_t c = lexer->lookahead;
-        if (is_extras_space(c)) {
-            advance(lexer);
-        } else if (c == '/') {
-            advance(lexer);
-            if (lexer->lookahead == '/') {
-                while (lexer->lookahead != 0 && lexer->lookahead != '\n') {
-                    advance(lexer);
-                }
-            } else if (lexer->lookahead == '*') {
-                advance(lexer);
-                int32_t prev = 0;
-                while (lexer->lookahead != 0 &&
-                       !(prev == '*' && lexer->lookahead == '/')) {
-                    prev = lexer->lookahead;
-                    advance(lexer);
-                }
-                if (lexer->lookahead == '/') advance(lexer);
-            } else {
-                // a stray '/' isn't valid in a param list; bail out by
-                // making the caller see something unexpected
-                return;
-            }
-        } else {
-            return;
-        }
-    }
-}
-
 // Consume an identifier into a fixed-size buffer. Returns the actual
 // length consumed (may exceed `max`, in which case `buf` is only filled
 // up to `max` bytes — useful for "too long to be a keyword" detection).
@@ -159,6 +125,102 @@ static size_t consume_identifier_into(TSLexer *lexer, char *buf, size_t max) {
 static bool buf_equals(const char *buf, size_t n, const char *kw) {
     size_t klen = strlen(kw);
     return n == klen && memcmp(buf, kw, klen) == 0;
+}
+
+// Reads a directive name after `#` and optional whitespace. Returns its length or zero.
+static size_t read_directive_word(TSLexer *lexer, char *buf, size_t max) {
+    if (lexer->lookahead != '#') return 0;
+    advance(lexer);
+    while (is_line_space(lexer->lookahead)) advance(lexer);
+    size_t n = 0;
+    while (lexer->lookahead >= 'a' && lexer->lookahead <= 'z') {
+        if (n < max) buf[n] = (char)lexer->lookahead;
+        n++;
+        advance(lexer);
+    }
+    if (is_id_continue(lexer->lookahead)) return 0;
+    return n;
+}
+
+// Consume one line break, treating CRLF as a unit. Only LF resets
+// tree-sitter's column, so report whether we consumed one.
+static bool advance_line_break(TSLexer *lexer) {
+    if (lexer->lookahead == '\r') {
+        advance(lexer);
+        if (lexer->lookahead != '\n') return false;
+    }
+    bool lf = lexer->lookahead == '\n';
+    advance(lexer);
+    return lf;
+}
+
+// Advances past the rest of the line, newline included. A NUL is ordinary text:
+// only `eof` ends the input, so the skipped-section loop always moves forward.
+static void advance_line(TSLexer *lexer) {
+    while (!lexer->eof(lexer) && !is_line_break(lexer->lookahead)) advance(lexer);
+    if (!lexer->eof(lexer)) advance_line_break(lexer);
+}
+
+// After an `#elif` or `#else` line: advances past the lines up to the matching `#endif`, and past
+// that `#endif` itself. With `mark`, the token ends at the start of the `#endif` line.
+static void skip_to_endif(TSLexer *lexer, bool mark) {
+    unsigned depth = 0;
+    for (;;) {
+        if (mark) lexer->mark_end(lexer);
+        if (lexer->eof(lexer)) return;
+        while (is_line_space(lexer->lookahead)) advance(lexer);
+        if (lexer->lookahead == '#') {
+            char word[8];
+            size_t n = read_directive_word(lexer, word, sizeof word);
+            if (buf_equals(word, n, "if")) {
+                depth++;
+            } else if (buf_equals(word, n, "endif")) {
+                if (depth == 0) return;
+                depth--;
+            }
+        }
+        advance_line(lexer);
+    }
+}
+
+// Reads ahead past what the grammar takes as extras: whitespace, comments and directive lines,
+// with all but the first branch of an `#if`. `line_start` is true if only whitespace comes before
+// the position on its line, where a `#` starts a directive. Returns false at a `/` or `#` that
+// starts none of these, and at an unclosed comment.
+static bool skip_extras(TSLexer *lexer, bool line_start) {
+    for (;;) {
+        while (is_extras_space(lexer->lookahead)) {
+            if (is_line_break(lexer->lookahead)) line_start = true;
+            advance(lexer);
+        }
+        if (lexer->lookahead == '#') {
+            if (!line_start) return false;
+            char word[8];
+            size_t n = read_directive_word(lexer, word, sizeof word);
+            advance_line(lexer);
+            if (buf_equals(word, n, "elif") || buf_equals(word, n, "else")) {
+                skip_to_endif(lexer, false);
+                advance_line(lexer);
+            }
+            continue;
+        }
+        if (lexer->lookahead != '/') return true;
+        advance(lexer);
+        if (lexer->lookahead == '/') {
+            while (!lexer->eof(lexer) && !is_line_break(lexer->lookahead)) advance(lexer);
+        } else if (lexer->lookahead == '*') {
+            advance(lexer);
+            bool star = false;
+            while (!(star && lexer->lookahead == '/')) {
+                if (lexer->eof(lexer)) return false;
+                star = lexer->lookahead == '*';
+                advance(lexer);
+            }
+            advance(lexer);
+        } else {
+            return false;
+        }
+    }
 }
 
 // ---- Text that hides a branch-ending directive line ----
@@ -419,14 +481,14 @@ static LambdaScanResult scan_lambda_paren_open(TSLexer *lexer) {
     bool expecting_element = true;
 
     for (;;) {
-        skip_ws_and_comments(lexer);
+        if (!skip_extras(lexer, false)) BAIL;
         int32_t c = lexer->lookahead;
 
         if (c == 0) BAIL;   // EOF mid-list
 
         if (c == ')') {
             advance(lexer);
-            skip_ws_and_comments(lexer);
+            if (!skip_extras(lexer, false)) BAIL;
             if (!saw_hard_modifier) BAIL;
             if (lexer->lookahead != '=') BAIL;
             advance(lexer);
@@ -450,7 +512,7 @@ static LambdaScanResult scan_lambda_paren_open(TSLexer *lexer) {
         // vs readonly).
         bool consumed_name = false;
         while (!consumed_name) {
-            skip_ws_and_comments(lexer);
+            if (!skip_extras(lexer, false)) BAIL;
             bool verbatim = lexer->lookahead == '@';  // `@ref` is a name, not a modifier
             if (verbatim) advance(lexer);
             if (!is_id_start(lexer->lookahead)) BAIL;
@@ -485,32 +547,6 @@ static LambdaScanResult scan_lambda_paren_open(TSLexer *lexer) {
 #undef BAIL
 
 
-static bool skip_member_access_trivia(TSLexer *lexer) {
-    for (;;) {
-        while (is_extras_space(lexer->lookahead)) advance(lexer);
-        if (lexer->lookahead != '/') return true;
-        advance(lexer);
-        if (lexer->lookahead == '/') {
-            while (!lexer->eof(lexer) && !is_line_break(lexer->lookahead)) {
-                advance(lexer);
-            }
-        } else if (lexer->lookahead == '*') {
-            advance(lexer);
-            for (;;) {
-                if (lexer->lookahead == 0) return false;
-                int32_t c = lexer->lookahead;
-                advance(lexer);
-                if (c == '*' && lexer->lookahead == '/') {
-                    advance(lexer);
-                    break;
-                }
-            }
-        } else {
-            return false;
-        }
-    }
-}
-
 // ---- `<`: type arguments or less-than ----
 //
 // C# spec, "Grammar ambiguities": when tokens can be read as a name ending in a type argument
@@ -537,7 +573,7 @@ static bool skip_member_access_trivia(TSLexer *lexer) {
 static bool type_argument_list_starts_pointer_type(TSLexer *lexer) {
     while (lexer->lookahead == '*') {
         advance(lexer);
-        if (!skip_member_access_trivia(lexer)) return false;
+        if (!skip_extras(lexer, false)) return false;
     }
     switch (lexer->lookahead) {
         case ')':
@@ -554,7 +590,7 @@ static bool type_argument_list_starts_pointer_type(TSLexer *lexer) {
     if (!is_id_start(lexer->lookahead)) return false;
     char word[2];
     consume_identifier_into(lexer, word, sizeof word);
-    if (!skip_member_access_trivia(lexer)) return false;
+    if (!skip_extras(lexer, false)) return false;
     if (is_id_start(lexer->lookahead)) {
         size_t n = consume_identifier_into(lexer, word, sizeof word);
         return buf_equals(word, n, "in");
@@ -567,7 +603,7 @@ static bool type_argument_list_starts_pointer_type(TSLexer *lexer) {
 
 // After the closing `>`. True if the next token rules the list out.
 static bool type_argument_list_ruled_out_by_next(TSLexer *lexer) {
-    if (!skip_member_access_trivia(lexer) || lexer->eof(lexer)) return false;
+    if (!skip_extras(lexer, false) || lexer->eof(lexer)) return false;
     int32_t c = lexer->lookahead;
     switch (c) {
         case '>':
@@ -599,7 +635,7 @@ static bool type_argument_list_is_ruled_out(TSLexer *lexer) {
     unsigned angles = 1;
     unsigned parens = 0;
     for (;;) {
-        if (!skip_member_access_trivia(lexer) || lexer->eof(lexer)) return false;
+        if (!skip_extras(lexer, false) || lexer->eof(lexer)) return false;
         int32_t c = lexer->lookahead;
         if (is_id_start(c) || c == '@') {
             // A function pointer is a type. Its unmanaged[Cdecl] is not an index.
@@ -631,7 +667,7 @@ static bool type_argument_list_is_ruled_out(TSLexer *lexer) {
                 // here is an index, as in a < arr[i + 1] >> n.
                 do {
                     advance(lexer);
-                    if (!skip_member_access_trivia(lexer) || lexer->eof(lexer)) return false;
+                    if (!skip_extras(lexer, false) || lexer->eof(lexer)) return false;
                 } while (lexer->lookahead == ',');
                 if (lexer->lookahead != ']') return true;
                 break;
@@ -660,45 +696,11 @@ static bool type_argument_list_is_ruled_out(TSLexer *lexer) {
 // compiler, a skipped section is read line by line and only directive lines
 // count; strings and comments inside it are not lexed.
 
-// Reads a directive name after `#` and optional whitespace. Returns its length or zero.
-static size_t read_directive_word(TSLexer *lexer, char *buf, size_t max) {
-    if (lexer->lookahead != '#') return 0;
-    advance(lexer);
-    while (is_line_space(lexer->lookahead)) advance(lexer);
-    size_t n = 0;
-    while (lexer->lookahead >= 'a' && lexer->lookahead <= 'z') {
-        if (n < max) buf[n] = (char)lexer->lookahead;
-        n++;
-        advance(lexer);
-    }
-    if (is_id_continue(lexer->lookahead)) return 0;
-    return n;
-}
-
-// Consume one line break, treating CRLF as a unit. Only LF resets
-// tree-sitter's column, so report whether we consumed one.
-static bool advance_line_break(TSLexer *lexer) {
-    if (lexer->lookahead == '\r') {
-        advance(lexer);
-        if (lexer->lookahead != '\n') return false;
-    }
-    bool lf = lexer->lookahead == '\n';
-    advance(lexer);
-    return lf;
-}
-
 // Leave non-LF breaks visible to the next scan, so it recognizes an
 // immediately following #else at the beginning of a line.
 static void mark_line_end(TSLexer *lexer) {
     lexer->mark_end(lexer);
     if (!lexer->eof(lexer) && advance_line_break(lexer)) lexer->mark_end(lexer);
-}
-
-// Advances past the rest of the line, newline included. A NUL is ordinary text:
-// only `eof` ends the input, so the skipped-section loop always moves forward.
-static void advance_line(TSLexer *lexer) {
-    while (!lexer->eof(lexer) && !is_line_break(lexer->lookahead)) advance(lexer);
-    if (!lexer->eof(lexer)) advance_line_break(lexer);
 }
 
 // 1: token found. 0: no '#' (only blanks skipped). -1: read past a '#' without a token.
@@ -734,22 +736,7 @@ static int scan_preproc_conditional(TSLexer *lexer, const bool *valid_symbols, b
     if (!in_if || (!buf_equals(word, n, "elif") && !buf_equals(word, n, "else"))) return -1;
 
     advance_line(lexer);
-    unsigned depth = 0;
-    for (;;) {
-        lexer->mark_end(lexer);
-        if (lexer->eof(lexer)) break;
-        while (is_line_space(lexer->lookahead)) advance(lexer);
-        if (lexer->lookahead == '#') {
-            n = read_directive_word(lexer, word, sizeof word);
-            if (buf_equals(word, n, "if")) {
-                depth++;
-            } else if (buf_equals(word, n, "endif")) {
-                if (depth == 0) break;
-                depth--;
-            }
-        }
-        advance_line(lexer);
-    }
+    skip_to_endif(lexer, true);
     lexer->result_symbol = PREPROC_ELSE;
     return 1;
 }
@@ -915,34 +902,6 @@ static bool scan_interpolation_format_text(TSLexer *lexer, Interpolation *interp
     return found;
 }
 
-// At a `/`. True if only comments and whitespace come before a `;`. Inside an `#if`, false for a
-// comment that hides a branch-ending line (see `DirectiveLines`), which the next scan reports.
-static bool semicolon_follows_comments(TSLexer *lexer, bool in_if) {
-    while (lexer->lookahead == '/') {
-        advance(lexer);
-        if (lexer->lookahead == '/') {
-            advance_line(lexer);
-        } else if (lexer->lookahead == '*') {
-            advance(lexer);
-            if (in_if) {
-                if (block_comment_hides_directive(lexer)) return false;
-            } else {
-                bool star = false;
-                while (!lexer->eof(lexer) && !(star && lexer->lookahead == '/')) {
-                    star = lexer->lookahead == '*';
-                    advance(lexer);
-                }
-            }
-            if (lexer->eof(lexer)) return false;
-            advance(lexer);
-        } else {
-            return false;
-        }
-        while (is_extras_space(lexer->lookahead)) advance(lexer);
-    }
-    return lexer->lookahead == ';';
-}
-
 bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
     Scanner *scanner = (Scanner *)payload;
 
@@ -974,6 +933,9 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     }
 
     bool error_recovery = valid_symbols[OPT_SEMI] && valid_symbols[INTERPOLATION_REGULAR_START];
+    // A type or namespace may end here, with a `;` or without. Not after SEMI_AFTER_EXTRAS, where
+    // the `;` is known to follow.
+    bool semi_due = valid_symbols[OPT_SEMI] && valid_symbols[SEMI_AFTER_EXTRAS];
     bool in_string = valid_symbols[RAW_STRING_END] || valid_symbols[RAW_STRING_CONTENT] ||
                      valid_symbols[INTERPOLATION_START_QUOTE] || valid_symbols[INTERPOLATION_END_QUOTE] ||
                      valid_symbols[INTERPOLATION_OPEN_BRACE] || valid_symbols[INTERPOLATION_CLOSE_BRACE] ||
@@ -1056,7 +1018,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     bool in_if = scanner->if_depth > 0;
     bool can_start_if = valid_symbols[DESTRUCTOR_IF] && !error_recovery;
     if ((in_if || can_start_if) && valid_symbols[PREPROC_ELSE] &&
-        (error_recovery || (!in_string && !valid_symbols[OPT_SEMI] && !valid_symbols[SKIPPED_TEXT_NEVER]))) {
+        (error_recovery || (!in_string && !semi_due && !valid_symbols[SKIPPED_TEXT_NEVER]))) {
         int found = scan_preproc_conditional(lexer, valid_symbols, in_if);
         if (found > 0) return true;
         if (found < 0) return false;
@@ -1131,7 +1093,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     // string content, and not where the zero-width OPT_SEMI is due: that token comes first, and
     // the scan runs again in the next state. SKIPPED_TEXT_NEVER is valid inside a plain string,
     // whose content the grammar lexes itself: there `"/*"` is text.
-    if (scanner->if_depth > 0 && !in_string && !valid_symbols[OPT_SEMI] && !valid_symbols[SKIPPED_TEXT_NEVER]) {
+    if (scanner->if_depth > 0 && !in_string && !semi_due && !valid_symbols[SKIPPED_TEXT_NEVER]) {
         while (is_extras_space(lexer->lookahead)) {
             skip(lexer);
         }
@@ -1145,7 +1107,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         if (lexer->lookahead == '?') {
             advance(lexer);
             lexer->mark_end(lexer);
-            if (!skip_member_access_trivia(lexer)) return false;
+            if (!skip_extras(lexer, false)) return false;
             if (lexer->lookahead == '.') {
                 advance(lexer);
                 if (lexer->lookahead < '0' || lexer->lookahead > '9') {
@@ -1161,18 +1123,20 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         lexer->result_symbol = OPT_SEMI;
         // The `;` can be on a later line. Without one the token ends here, before any whitespace.
         lexer->mark_end(lexer);
+        bool line_start = false;
         while (is_extras_space(lexer->lookahead)) {
+            if (is_line_break(lexer->lookahead)) line_start = true;
             skip(lexer);
         }
         if (lexer->lookahead == ';') {
             advance(lexer);
             lexer->mark_end(lexer);
-        } else if (lexer->lookahead == '/') {
-            // After the marker, the grammar takes each comment before the `;`. Without a `;`, a
-            // comment comes after the declaration, not inside it.
-            if (!valid_symbols[SEMI_AFTER_COMMENTS]) return false;
-            if (semicolon_follows_comments(lexer, scanner->if_depth > 0)) {
-                lexer->result_symbol = SEMI_AFTER_COMMENTS;
+        } else if (lexer->lookahead == '/' || lexer->lookahead == '#') {
+            // After the marker, the grammar takes each comment and directive before the `;`.
+            // Without a `;`, they come after the declaration, not inside it.
+            if (!semi_due) return false;
+            if (skip_extras(lexer, line_start) && lexer->lookahead == ';') {
+                lexer->result_symbol = SEMI_AFTER_EXTRAS;
             }
         }
         return true;

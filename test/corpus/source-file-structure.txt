@@ -331,3 +331,40 @@ class E { }
     (class_declaration
       name: (identifier)
       body: (declaration_list))))
+
+================================================================================
+Comment before the semicolon that ends a type declaration
+================================================================================
+
+namespace A
+{
+    class B { } // c
+    ;
+    enum C { D } /* c */ ;
+    class E { } // not followed by a semicolon
+    class F { }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (namespace_declaration
+    name: (identifier)
+    body: (declaration_list
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list)
+        (comment))
+      (enum_declaration
+        name: (identifier)
+        body: (enum_member_declaration_list
+          (enum_member_declaration
+            name: (identifier)))
+        (comment))
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list))
+      (comment)
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list)))))

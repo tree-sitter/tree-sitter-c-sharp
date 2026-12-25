@@ -2159,3 +2159,16 @@ e();
       (invocation_expression
         function: (identifier)
         arguments: (argument_list)))))
+
+================================================================================
+Interpolation format clause that hides a branch-ending directive is an error
+:error
+================================================================================
+
+#if A
+x = $@"{y:first
+#else
+int z; // }";
+#endif
+
+--------------------------------------------------------------------------------

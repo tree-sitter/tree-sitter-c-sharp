@@ -876,12 +876,28 @@ static bool scan_pragma_text(TSLexer *lexer, const char *const *keywords) {
     return true;
 }
 
-static bool scan_interpolation_format_text(TSLexer *lexer, Interpolation *interpolation) {
+static bool scan_interpolation_format_text(TSLexer *lexer, Interpolation *interpolation, bool in_if) {
     // `$@"` sets both the regular and the verbatim flag.
     bool single_line = is_regular(interpolation) && !is_verbatim(interpolation);
     bool found = false;
+    // A clause that can span lines is checked as string content is (see `DirectiveLines`).
+    DirectiveLines lines = {interpolation->directive_depth, false};
     while (!lexer->eof(lexer) && lexer->lookahead != '}') {
         if (single_line && is_line_break(lexer->lookahead)) break;
+        if (in_if && !single_line) {
+            bool consumed;
+            bool ends_branch = directive_lines_step(lexer, &lines, &consumed);
+            interpolation->directive_depth = lines.depth > 255 ? 255 : (uint8_t)lines.depth;
+            if (consumed) {
+                lexer->mark_end(lexer);
+                found = true;
+            }
+            if (ends_branch) {
+                lexer->result_symbol = SKIPPED_TEXT_HAZARD;
+                return true;
+            }
+            if (consumed) continue;
+        }
         int32_t c = lexer->lookahead;
         if (c == '"' && !is_verbatim(interpolation)) break;
         advance(lexer);
@@ -896,6 +912,34 @@ static bool scan_interpolation_format_text(TSLexer *lexer, Interpolation *interp
     }
     lexer->result_symbol = INTERPOLATION_FORMAT_TEXT;
     return found;
+}
+
+// At a `/`. True if only comments and whitespace come before a `;`. Inside an `#if`, false for a
+// comment that hides a branch-ending line (see `DirectiveLines`), which the next scan reports.
+static bool semicolon_follows_comments(TSLexer *lexer, bool in_if) {
+    while (lexer->lookahead == '/') {
+        advance(lexer);
+        if (lexer->lookahead == '/') {
+            advance_line(lexer);
+        } else if (lexer->lookahead == '*') {
+            advance(lexer);
+            if (in_if) {
+                if (block_comment_hides_directive(lexer)) return false;
+            } else {
+                bool star = false;
+                while (!lexer->eof(lexer) && !(star && lexer->lookahead == '/')) {
+                    star = lexer->lookahead == '*';
+                    advance(lexer);
+                }
+            }
+            if (lexer->eof(lexer)) return false;
+            advance(lexer);
+        } else {
+            return false;
+        }
+        while (iswspace(lexer->lookahead) || is_line_break(lexer->lookahead)) advance(lexer);
+    }
+    return lexer->lookahead == ';';
 }
 
 bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
@@ -936,7 +980,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
 
     // Format text ends at `}`, or at a `"` that is not escaped. A clause can also be empty.
     if (valid_symbols[INTERPOLATION_FORMAT_TEXT] && !error_recovery && scanner->interpolation_stack.size > 0) {
-        if (scan_interpolation_format_text(lexer, array_back(&scanner->interpolation_stack))) return true;
+        if (scan_interpolation_format_text(lexer, array_back(&scanner->interpolation_stack), scanner->if_depth > 0)) return true;
         if (lexer->lookahead != '}') return false;
     }
 
@@ -1122,6 +1166,10 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         if (lexer->lookahead == ';') {
             advance(lexer);
             lexer->mark_end(lexer);
+        } else if (lexer->lookahead == '/' && semicolon_follows_comments(lexer, scanner->if_depth > 0)) {
+            // The grammar takes the comment, then this runs again. Only when there is a `;`:
+            // any other comment comes after the declaration, not inside it.
+            return false;
         }
         return true;
     }

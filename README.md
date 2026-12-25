@@ -19,10 +19,18 @@ C# grammar for [tree-sitter](https://github.com/tree-sitter/tree-sitter) based u
 
 ### Status
 
-Comprehensive supports C# 1 through 15.0 with the following exceptions:
+Supports C# 1 through 15.0, apart from the known limits below.
 
-- [ ] `async`, `var` and `await` cannot be used as identifiers everywhere they are valid
-- [ ] `and` and `or` cannot be used as variable names in some places, such as `foreach (var and in x)`, `out var or`, `x is int or` and `from and in x`
+### Known limits
+
+These are deliberate trade-offs, not a to-do list. Roslyn settles these cases with unlimited lookahead or by knowing the context. Here they would need a much larger parser, or would break more common code, so rarely used forms are left out:
+
+- **Contextual keywords as names.** `async` is accepted as a name in most places, but not in `async()`, `async => 1` or `x is async`. `await` can be declared and assigned, but is not accepted in `F(await)` or `await.X`. `and` and `or` are not accepted in some declarations, such as `foreach (var and in x)` and `out var or`.
+- **Pointers to generic types.** `A<B>* p = q;` works, but `A<B>* p, q;`, `F(out A<B>* p)`, and lambda parameters and local function return types of type `A<B>*` do not.
+- **Some dereferences.** `*(int*)p` works, but `*(int*)0x1000`, `*(int*)(long)p` and `*p++->q` do not.
+- **Some patterns.** `x is A(1)` is read as a constant that calls `A`, not as a positional pattern. A conditional expression inside a positional pattern, as in `x is (a ? 1 : 2, 3)`, is not supported.
+
+Some of these give an error and others a different tree from Roslyn's. Many are recorded in [`known-limits.txt`](test/corpus/known-limits.txt).
 
 ### References
 

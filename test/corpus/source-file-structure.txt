@@ -295,3 +295,312 @@ class C {
           type: (identifier)
           (variable_declarator
             name: (identifier)))))))
+
+================================================================================
+Semicolon on the line after a type declaration
+================================================================================
+
+namespace A;
+
+class B {
+  struct C { }
+  ;
+}
+;
+
+enum D { }
+
+;
+class E { }
+
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (file_scoped_namespace_declaration
+    name: (identifier)
+    (class_declaration
+      name: (identifier)
+      body: (declaration_list
+        (struct_declaration
+          name: (identifier)
+          body: (declaration_list))))
+    (enum_declaration
+      name: (identifier)
+      body: (enum_member_declaration_list))
+    (class_declaration
+      name: (identifier)
+      body: (declaration_list))))
+
+================================================================================
+Comment before the semicolon that ends a type declaration
+================================================================================
+
+namespace A
+{
+    class B { } // c
+    ;
+    enum C { D } /* c */ // d
+    /* e */ ;
+    class E { } // not followed by a semicolon
+    class F { }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (namespace_declaration
+    name: (identifier)
+    body: (declaration_list
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list)
+        (comment))
+      (enum_declaration
+        name: (identifier)
+        body: (enum_member_declaration_list
+          (enum_member_declaration
+            name: (identifier)))
+        (comment)
+        (comment)
+        (comment))
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list))
+      (comment)
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list)))))
+
+================================================================================
+Unicode whitespace before tokens the scanner reads
+================================================================================
+
+namespace A
+{
+    class B { }﻿;
+    class C { } /* c */﻿ ;
+}
+x =﻿"""a""";
+x =﻿$"{b}";
+x = (ref y,﻿z) => y;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (namespace_declaration
+    name: (identifier)
+    body: (declaration_list
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list))
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list)
+        (comment))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (raw_string_literal
+          (raw_string_start)
+          (raw_string_content)
+          (raw_string_end)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (interpolated_string_expression
+          (interpolation_start)
+          (interpolation
+            (interpolation_brace)
+            (identifier)
+            (interpolation_brace))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          parameters: (implicit_parameter)
+          body: (identifier))))))
+
+================================================================================
+Directives before the semicolon that ends a type declaration
+================================================================================
+
+namespace A
+{
+    class B { }
+#region r
+    ;
+#endregion
+    enum C { D }
+#if X
+    // c
+    ;
+#else
+    struct E { }
+#endif
+    interface F { }
+#pragma warning disable
+#if X
+#else
+    ;
+#endif
+    /* c */ ;
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (namespace_declaration
+    name: (identifier)
+    body: (declaration_list
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list)
+        (preproc_region
+          content: (preproc_arg)))
+      (preproc_endregion)
+      (enum_declaration
+        name: (identifier)
+        body: (enum_member_declaration_list
+          (enum_member_declaration
+            name: (identifier)))
+        (preproc_if
+          condition: (identifier))
+        (comment))
+      (preproc_else)
+      (preproc_endif)
+      (interface_declaration
+        name: (identifier)
+        body: (declaration_list)
+        (preproc_pragma)
+        (preproc_if
+          condition: (identifier))
+        (preproc_else)
+        (preproc_endif)
+        (comment)))))
+
+================================================================================
+Directives after a type declaration without a semicolon
+================================================================================
+
+namespace A
+{
+#region r
+    class B { }
+#endregion
+#if X
+    class C { }
+#else
+    class C { int d; }
+#endif
+    // c
+    class E { }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (namespace_declaration
+    name: (identifier)
+    body: (declaration_list
+      (preproc_region
+        content: (preproc_arg))
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list))
+      (preproc_endregion)
+      (preproc_if
+        condition: (identifier))
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list))
+      (preproc_else)
+      (preproc_endif)
+      (comment)
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list)))))
+
+================================================================================
+Semicolon after each kind of type declaration in a file-scoped namespace
+================================================================================
+
+namespace A;
+
+class B { } // c
+;
+struct C { }
+;
+interface D { } /* c */ ;
+enum E { F } // c
+;
+record G(int h) { } // c
+;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (file_scoped_namespace_declaration
+    name: (identifier)
+    (class_declaration
+      name: (identifier)
+      body: (declaration_list)
+      (comment))
+    (struct_declaration
+      name: (identifier)
+      body: (declaration_list))
+    (interface_declaration
+      name: (identifier)
+      body: (declaration_list)
+      (comment))
+    (enum_declaration
+      name: (identifier)
+      body: (enum_member_declaration_list
+        (enum_member_declaration
+          name: (identifier)))
+      (comment))
+    (record_declaration
+      name: (identifier)
+      (parameter_list
+        (parameter
+          type: (predefined_type)
+          name: (identifier)))
+      body: (declaration_list)
+      (comment))))
+
+================================================================================
+Comments and directives between the closing braces of nested types
+================================================================================
+
+class A
+{
+    class B
+    {
+        class C { } // c
+    } /* d */
+#region r
+}
+#endregion
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (class_declaration
+        name: (identifier)
+        body: (declaration_list
+          (class_declaration
+            name: (identifier)
+            body: (declaration_list))
+          (comment)))
+      (comment)
+      (preproc_region
+        content: (preproc_arg))))
+  (preproc_endregion))

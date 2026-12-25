@@ -60,6 +60,8 @@ export default grammar({
     // `conditional_access_expression` to appear in both lvalue and
     // non-lvalue contexts. Tree-sitter needs GLR for the decision.
     [$.lvalue_expression, $.non_lvalue_expression],
+    // After `*(T*)p++`, an access extends the operand (`->q`) and anything else ends it (`+ 1`).
+    [$.non_lvalue_expression, $._pointer_cast_postfix_operand],
     // C# 15: `union` is contextual — `union Pet(...)` vs. an identifier named `union`.
     [$._union_head, $._reserved_identifier],
     // C# 15: `unsafe (int, int) Local()` (modifier) vs. `unsafe(expr)`.
@@ -84,6 +86,8 @@ export default grammar({
     [$.type, $._array_base_type, $.array_creation_expression],
     [$.type, $.array_creation_expression],
     [$.type, $._pointer_base_type],
+    [$.type, $._pointer_base_type, $.array_creation_expression],
+    [$._pointer_base_type, $.stackalloc_expression],
 
     [$.qualified_name, $.member_access_expression],
     [$.qualified_name, $.explicit_interface_specifier],
@@ -209,6 +213,8 @@ export default grammar({
     // The text of an interpolation's format clause, up to its `}`. Read by the scanner because
     // only it knows whether a `"` is escaped, and so that `//` does not start a comment.
     $._interpolation_format_text,
+    // Nothing, at a comment or directive that comes before the `;` ending a type or namespace.
+    $._semi_after_extras,
   ],
 
   extras: $ => [
@@ -357,7 +363,7 @@ export default grammar({
       'namespace',
       field('name', $._name),
       field('body', alias($._namespace_body, $.declaration_list)),
-      $._optional_semi,
+      $._declaration_end,
     ),
 
     // A namespace body may start with `extern alias` directives. In a type body
@@ -424,7 +430,7 @@ export default grammar({
     enum_declaration: $ => seq(
       $._enum_declaration_initializer,
       choice(
-        seq(field('body', $.enum_member_declaration_list), $._optional_semi),
+        seq(field('body', $.enum_member_declaration_list), $._declaration_end),
         ';',
       ),
     ),
@@ -534,7 +540,7 @@ export default grammar({
     ),
 
     _declaration_list_body: $ => choice(
-      seq(field('body', $.declaration_list), $._optional_semi),
+      seq(field('body', $.declaration_list), $._declaration_end),
       ';',
     ),
 
@@ -654,6 +660,13 @@ export default grammar({
       field('type', $.type),
       field('parameters', $.parameter_list),
       $._function_body,
+    ),
+
+    // The marker settles that a `;` follows, so that the scanner looks past the comments and
+    // directives before it once, and not again after each of them.
+    _declaration_end: $ => choice(
+      $._optional_semi,
+      seq($._semi_after_extras, $._optional_semi),
     ),
 
     declaration_list: $ => seq(
@@ -924,14 +937,18 @@ export default grammar({
 
     argument_list: $ => seq('(', commaSep($.argument), ')'),
 
+    // Keywords elsewhere, but only a name can come before the `:` of an argument.
+    // A rule of their own adds far fewer parser states than listing them inline.
+    _keyword_argument_name: _ => choice('async', 'await'),
+
     // A declaration is only valid after `out`, so `M(t * x)` multiplies and
     // `M(a < b, c > d)` compares. Without `out` it stays available for error
     // tolerance, below every expression, including a `generic_name`.
     argument: $ => argumentRule($, -(PREC.GENERIC + 2)),
 
     // `(A<B> a, C b) = t` declares variables, so a generic type still wins here,
-    // while `(a * b, c)` remains a multiplication.
-    _tuple_argument: $ => argumentRule($, -1),
+    // while `(a * b, c)` and `(a * *b, c)` remain multiplications.
+    _tuple_argument: $ => argumentRule($, -15),
 
     _parenthesized_operand: $ => seq(
       '(',
@@ -1074,6 +1091,8 @@ export default grammar({
     pointer_type: $ => seq(field('type', $._pointer_base_type), '*'),
 
     _pointer_base_type: $ => choice(
+      // Keeps `(a[i] * *b, c)` a multiplication, not a declaration of type `a[i]**`.
+      prec.dynamic(-20, $.array_type),
       $._name,
       $.nullable_type,
       $.pointer_type,
@@ -1257,7 +1276,8 @@ export default grammar({
     ),
 
     _for_statement_initializer: $ => choice(
-      $.variable_declaration,
+      // `for (A* p = x; ...)` declares a pointer rather than multiplying.
+      prec.dynamic(10, $.variable_declaration),
       alias($._var_deconstruction_assignment, $.assignment_expression),
       commaSep1($.expression),
     ),
@@ -1371,10 +1391,11 @@ export default grammar({
     ),
 
     _foreach_target: $ => choice(
-      seq(
+      // `foreach (A* p in x)` declares a pointer rather than multiplying.
+      prec.dynamic(10, seq(
         field('type', $.type),
         field('left', $.identifier),
-      ),
+      )),
       // `foreach (var (k, v) in d)` declares, unlike the call `var(k, v)`.
       field('left', prec.dynamic(2, alias($._var_deconstruction, $.declaration_expression))),
       field('left', $.expression),
@@ -1447,7 +1468,8 @@ export default grammar({
       $.var_pattern,
       $.negated_pattern,
       // This must come before plain parenthesized_pattern to create GLR conflict
-      prec.dynamic(1, alias($._parenthesized_pattern_with_designation, $.recursive_pattern)),
+      // As in Roslyn, `(A) B` is a cast, so this stays below `cast_expression`.
+      alias($._parenthesized_pattern_with_designation, $.recursive_pattern),
       $.parenthesized_pattern,
       $.relational_pattern,
       $.or_pattern,
@@ -1470,15 +1492,18 @@ export default grammar({
     // `x is a?.B()`.
     // `type_pattern` comes just below, so a name that could be either is a constant, as
     // in Roslyn.
+    // A tuple is not a constant: `(1, 2)` is a positional pattern.
     // A looser operator is only part of the constant when it cannot apply to the
     // whole `is` expression: `case A | B:`, but `(x is null) || y`.
     constant_pattern: $ => choice(
       prec.dynamic(-1, alias($._loose_binary_expression, $.binary_expression)),
-      prec.dynamic(5, alias($._tight_binary_expression, $.binary_expression)),
+      // High enough to outweigh the unary operators in `x is a * -b`.
+      prec.dynamic(17, alias($._tight_binary_expression, $.binary_expression)),
       prec.dynamic(5, $.postfix_unary_expression),
       prec.dynamic(5, $.conditional_access_expression),
-      // Far above `recursive_pattern`, whose subpatterns can add to its own precedence.
-      prec.dynamic(50, alias($._name_invocation_pattern, $.invocation_expression)),
+      // Far above `recursive_pattern`, whose subpatterns can add to its own precedence, but
+      // below one that declares a variable of a generic type: `x is A(B<C> d)`.
+      prec.dynamic(22, alias($._name_invocation_pattern, $.invocation_expression)),
       prec.dynamic(5, alias($._complex_invocation_expression, $.invocation_expression)),
       prec.dynamic(2, choice(
         $.checked_expression,
@@ -1493,7 +1518,6 @@ export default grammar({
         $._simple_name,
         $.literal,
       )),
-      $.tuple_expression,
     ),
 
     // The binary operators that bind tighter than `is`.
@@ -1619,9 +1643,7 @@ export default grammar({
       '}',
     )),
 
-    // Takes back the precedence that its pattern gets for outranking `is_expression`, so
-    // that `(A, B)` is chosen between a tuple and a positional pattern on its shape alone.
-    subpattern: $ => prec.dynamic(-2, prec.right(seq(
+    subpattern: $ => prec.right(seq(
       optional(
         choice(
           seq($.expression, ':'),
@@ -1629,7 +1651,7 @@ export default grammar({
         ),
       ),
       $.pattern,
-    ))),
+    )),
 
     // The operand ends at the first operator that does not bind tighter than a
     // comparison: `x is > 1 && y` is `(x is > 1) && y`.
@@ -1689,7 +1711,6 @@ export default grammar({
       $.is_pattern_expression,
       $.as_expression,
       $.cast_expression,
-      $.checked_expression,
       $.unsafe_expression,
       $.collection_expression,
       $.switch_expression,
@@ -1707,7 +1728,6 @@ export default grammar({
       // which is similarly aliased back into `lvalue_expression`.
       alias($._address_of_expression, $.prefix_unary_expression),
       $.reftype_expression,
-      $.refvalue_expression,
       $.stackalloc_expression,
       $.range_expression,
       $.array_creation_expression,
@@ -1728,6 +1748,9 @@ export default grammar({
       $.tuple_expression,
       $._simple_name,
       $.element_access_expression,
+      // `unchecked(x) = v` and `__refvalue(r, int) = v`.
+      $.checked_expression,
+      $.refvalue_expression,
       // Yields to a collection expression: `a ? [1] : [2]`.
       prec.dynamic(-5, alias($.bracketed_argument_list, $.element_binding_expression)),
       alias($._pointer_indirection_expression, $.prefix_unary_expression),
@@ -1858,9 +1881,16 @@ export default grammar({
       field('value', choice(
         $.lvalue_expression,
         $.parenthesized_expression,
+        $._pointer_cast_postfix_operand,
+        alias($._pointer_cast_expression, $.cast_expression),
+        alias($._pointer_step_expression, $.prefix_unary_expression),
         alias($._address_of_expression, $.prefix_unary_expression),
       )),
     )),
+
+    // `*(T*)p++` is `*((T*)(p++))`. An access after it extends the operand instead, so that
+    // `*(T*)p++->q` is `*((T*)(p++->q))`.
+    _pointer_cast_postfix_operand: $ => prec.dynamic(-1, $.postfix_unary_expression),
 
     // Address-of is split out from `prefix_unary_expression` so that
     // `&` can't act as a fallback when the lexer would otherwise
@@ -1892,7 +1922,8 @@ export default grammar({
     from_clause: $ => seq(
       'from',
       optional(field('type', $.type)),
-      field('name', $.identifier),
+      // `_` is a token of its own in patterns; here it is an ordinary name.
+      field('name', choice($.identifier, alias($.discard, $.identifier))),
       'in',
       $.expression,
     ),
@@ -2088,7 +2119,10 @@ export default grammar({
 
     checked_expression: $ => seq(
       choice('checked', 'unchecked'),
-      $._parenthesized_operand,
+      // Not `_parenthesized_operand`, which would add parser states here.
+      '(',
+      $.expression,
+      ')',
     ),
 
     invocation_expression: $ => prec(PREC.INVOCATION, seq(
@@ -2943,7 +2977,10 @@ function parameterDeclaration($) {
  */
 function argumentRule($, declarationPrecedence) {
   return prec(1, seq(
-    optional(seq(field('name', $.identifier), ':')),
+    optional(seq(
+      field('name', choice($.identifier, alias($._keyword_argument_name, $.identifier))),
+      ':',
+    )),
     choice(
       $._out_argument,
       seq(

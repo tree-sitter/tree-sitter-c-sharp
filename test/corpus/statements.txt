@@ -309,12 +309,14 @@ int Sample9(int a) {
               (identifier)))
           (switch_body
             (switch_section
-              (constant_pattern
-                (tuple_expression
-                  (argument
-                    (integer_literal))
-                  (argument
-                    (integer_literal))))
+              (recursive_pattern
+                (positional_pattern_clause
+                  (subpattern
+                    (constant_pattern
+                      (integer_literal)))
+                  (subpattern
+                    (constant_pattern
+                      (integer_literal)))))
               (return_statement
                 (integer_literal)))
             (switch_section
@@ -1225,3 +1227,34 @@ outer: for (int row = 0; row < height; row++)
                 condition: (identifier)
                 consequence: (break_statement))
               (continue_statement))))))))
+
+================================================================================
+Foreach statement with a deconstruction
+================================================================================
+
+foreach (var (a, b) in c) { }
+foreach (var (a, (b, _)) in c) { }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (foreach_statement
+      left: (declaration_expression
+        type: (implicit_type)
+        (parenthesized_variable_designation
+          name: (identifier)
+          name: (identifier)))
+      right: (identifier)
+      body: (block)))
+  (global_statement
+    (foreach_statement
+      left: (declaration_expression
+        type: (implicit_type)
+        (parenthesized_variable_designation
+          name: (identifier)
+          (parenthesized_variable_designation
+            name: (identifier)
+            (discard))))
+      right: (identifier)
+      body: (block))))

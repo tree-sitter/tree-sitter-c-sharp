@@ -46,6 +46,8 @@ jobs:
           git clone https://github.com/nunit/nunit examples/nunit --single-branch --depth=1 --filter=blob:none
           git clone https://github.com/OrchardCMS/orchard examples/orchard --single-branch --depth=1 --filter=blob:none
           git clone https://github.com/microsoft/PowerToys examples/PowerToys --single-branch --depth=1 --filter=blob:none
+          git clone https://github.com/microsoft/garnet examples/garnet --single-branch --depth=1 --filter=blob:none
+          git clone https://github.com/bepu/bepuphysics2 examples/bepuphysics2 --single-branch --depth=1 --filter=blob:none
       - name: Run tests
         uses: tree-sitter/parser-test-action@v3
       - name: Test query captures

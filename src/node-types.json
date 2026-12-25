@@ -142,6 +142,10 @@
     "named": true,
     "subtypes": [
       {
+        "type": "checked_expression",
+        "named": true
+      },
+      {
         "type": "conditional_access_expression",
         "named": true
       },
@@ -175,6 +179,10 @@
       },
       {
         "type": "prefix_unary_expression",
+        "named": true
+      },
+      {
+        "type": "refvalue_expression",
         "named": true
       },
       {
@@ -225,10 +233,6 @@
       },
       {
         "type": "cast_expression",
-        "named": true
-      },
-      {
-        "type": "checked_expression",
         "named": true
       },
       {
@@ -317,10 +321,6 @@
       },
       {
         "type": "reftype_expression",
-        "named": true
-      },
-      {
-        "type": "refvalue_expression",
         "named": true
       },
       {
@@ -1516,7 +1516,15 @@
         "required": true,
         "types": [
           {
+            "type": "cast_expression",
+            "named": true
+          },
+          {
             "type": "expression",
+            "named": true
+          },
+          {
+            "type": "postfix_unary_expression",
             "named": true
           }
         ]
@@ -1961,10 +1969,6 @@
         },
         {
           "type": "sizeof_expression",
-          "named": true
-        },
-        {
-          "type": "tuple_expression",
           "named": true
         },
         {
@@ -4740,6 +4744,10 @@
         "types": [
           {
             "type": "alias_qualified_name",
+            "named": true
+          },
+          {
+            "type": "array_type",
             "named": true
           },
           {

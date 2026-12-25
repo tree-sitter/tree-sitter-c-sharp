@@ -64,6 +64,8 @@
     (primary_constructor_base_type type: (generic_name (identifier) @name))
     (primary_constructor_base_type type: (qualified_name name: (identifier) @name))
     (primary_constructor_base_type type: (qualified_name name: (generic_name (identifier) @name)))
+    (primary_constructor_base_type type: (alias_qualified_name name: (identifier) @name))
+    (primary_constructor_base_type type: (alias_qualified_name name: (generic_name (identifier) @name)))
   ])) @reference.class
 
 (interface_declaration (base_list

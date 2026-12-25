@@ -529,8 +529,10 @@ static bool skip_member_access_trivia(TSLexer *lexer) {
 
 // At a `*` after the closing `>`. True for a pointer type rather than an operand: before a token
 // that cannot start an operand, as in the cast `(A<B>*)p`, or in a declaration, as in
-// `A<B>* p = q;` and `A<B>* p;`. The scanner cannot see where the statement starts, but the
-// operator reading `x = a < b > *p;` compares a `bool`, so it is never valid code.
+// `A<B>* p = q;`, `A<B>* p;` and `foreach (A<B>* p in x)`. The scanner cannot see where the
+// statement starts, but the operator reading `x = a < b > *p;` compares a `bool`, so it needs
+// overloaded operators to be valid code. A `,` or `)` after the name does not decide:
+// `M(a < b, c > *p, d)` compares, so `out A<B>* p` and `A<B>* p, q;` are not recognized.
 static bool type_argument_list_starts_pointer_type(TSLexer *lexer) {
     while (lexer->lookahead == '*') {
         advance(lexer);
@@ -549,9 +551,13 @@ static bool type_argument_list_starts_pointer_type(TSLexer *lexer) {
             break;
     }
     if (!is_id_start(lexer->lookahead)) return false;
-    char word[1];
+    char word[2];
     consume_identifier_into(lexer, word, sizeof word);
     if (!skip_member_access_trivia(lexer)) return false;
+    if (is_id_start(lexer->lookahead)) {
+        size_t n = consume_identifier_into(lexer, word, sizeof word);
+        return buf_equals(word, n, "in");
+    }
     if (lexer->lookahead == ';') return true;
     if (lexer->lookahead != '=') return false;
     advance(lexer);
@@ -871,16 +877,18 @@ static bool scan_pragma_text(TSLexer *lexer, const char *const *keywords) {
 }
 
 static bool scan_interpolation_format_text(TSLexer *lexer, Interpolation *interpolation) {
+    // `$@"` sets both the regular and the verbatim flag.
+    bool single_line = is_regular(interpolation) && !is_verbatim(interpolation);
     bool found = false;
     while (!lexer->eof(lexer) && lexer->lookahead != '}') {
-        if (is_regular(interpolation) && is_line_break(lexer->lookahead)) break;
+        if (single_line && is_line_break(lexer->lookahead)) break;
         int32_t c = lexer->lookahead;
         if (c == '"' && !is_verbatim(interpolation)) break;
         advance(lexer);
         if (c == '"') {
             if (lexer->lookahead != '"') break;
             advance(lexer);
-        } else if (c == '\\' && is_regular(interpolation)) {
+        } else if (c == '\\' && single_line) {
             if (lexer->lookahead == '"' || lexer->lookahead == '\\') advance(lexer);
         }
         lexer->mark_end(lexer);
@@ -1106,8 +1114,14 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
 
     if (valid_symbols[OPT_SEMI]) {
         lexer->result_symbol = OPT_SEMI;
+        // The `;` can be on a later line. Without one the token ends here, before any whitespace.
+        lexer->mark_end(lexer);
+        while (iswspace(lexer->lookahead) || is_line_break(lexer->lookahead)) {
+            skip(lexer);
+        }
         if (lexer->lookahead == ';') {
             advance(lexer);
+            lexer->mark_end(lexer);
         }
         return true;
     }
@@ -1135,6 +1149,9 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
                 scanner->quote_count = quote_count;
                 return true;
             }
+            // An ordinary string. The quotes are already taken, so nothing below may read on from
+            // here: in `"@"` it would find a verbatim string's `@"`.
+            return false;
         }
     }
 

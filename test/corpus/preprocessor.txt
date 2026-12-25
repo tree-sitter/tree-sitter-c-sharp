@@ -2097,3 +2097,65 @@ class Tail {}
   (class_declaration
     name: (identifier)
     body: (declaration_list)))
+
+================================================================================
+Strings ending in an at sign in a conditional section
+================================================================================
+
+#if A
+B("@");
+B(" @");
+B("a@" + c + "@");
+x = @"d" + "@";
+#endif
+e();
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_if
+    condition: (identifier))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (string_literal
+              (string_literal_content)))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (string_literal
+              (string_literal_content)))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (binary_expression
+              left: (binary_expression
+                left: (string_literal
+                  (string_literal_content))
+                right: (identifier))
+              right: (string_literal
+                (string_literal_content))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (verbatim_string_literal
+            (string_literal_content))
+          right: (string_literal
+            (string_literal_content))))))
+  (preproc_endif)
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list)))))

@@ -295,3 +295,39 @@ class C {
           type: (identifier)
           (variable_declarator
             name: (identifier)))))))
+
+================================================================================
+Semicolon on the line after a type declaration
+================================================================================
+
+namespace A;
+
+class B {
+  struct C { }
+  ;
+}
+;
+
+enum D { }
+
+;
+class E { }
+
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (file_scoped_namespace_declaration
+    name: (identifier)
+    (class_declaration
+      name: (identifier)
+      body: (declaration_list
+        (struct_declaration
+          name: (identifier)
+          body: (declaration_list))))
+    (enum_declaration
+      name: (identifier)
+      body: (enum_member_declaration_list))
+    (class_declaration
+      name: (identifier)
+      body: (declaration_list))))

@@ -246,3 +246,38 @@ var x = from a in sourceA
                         body: (member_access_expression
                           expression: (identifier)
                           name: (identifier))))))))))))))
+
+================================================================================
+Query with a discarded range variable
+================================================================================
+
+x = from _ in y select 1;
+x = from int _ in y from a in b select a;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (query_expression
+          (from_clause
+            name: (identifier)
+            (identifier))
+          (select_clause
+            (integer_literal))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (query_expression
+          (from_clause
+            type: (predefined_type)
+            name: (identifier)
+            (identifier))
+          (from_clause
+            name: (identifier)
+            (identifier))
+          (select_clause
+            (identifier)))))))

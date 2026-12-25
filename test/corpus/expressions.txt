@@ -7033,3 +7033,680 @@ a = $$"""{{b,3:x}}""";
             (interpolation_format_clause)
             (interpolation_brace))
           (interpolation_quote))))))
+
+================================================================================
+Verbatim interpolation format clauses
+================================================================================
+
+x = $@"{a:first
+second}";
+x = $@"{a:\""b}";
+x = $@"{a:c\d}";
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (interpolated_string_expression
+          (interpolation_start)
+          (interpolation
+            (interpolation_brace)
+            (identifier)
+            (interpolation_format_clause)
+            (interpolation_brace))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (interpolated_string_expression
+          (interpolation_start)
+          (interpolation
+            (interpolation_brace)
+            (identifier)
+            (interpolation_format_clause)
+            (interpolation_brace))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (interpolated_string_expression
+          (interpolation_start)
+          (interpolation
+            (interpolation_brace)
+            (identifier)
+            (interpolation_format_clause)
+            (interpolation_brace)))))))
+
+================================================================================
+Dereference of a pointer cast with an increment
+================================================================================
+
+x = *(int*)p++;
+x = *(int*)p-- + 1;
+*(int*)p++ = 1;
+x = *(int*)++p;
+x = *(int*)(void*)p;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (prefix_unary_expression
+          (cast_expression
+            type: (pointer_type
+              type: (predefined_type))
+            value: (postfix_unary_expression
+              (identifier)))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (prefix_unary_expression
+            (cast_expression
+              type: (pointer_type
+                type: (predefined_type))
+              value: (postfix_unary_expression
+                (identifier))))
+          right: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (prefix_unary_expression
+          (cast_expression
+            type: (pointer_type
+              type: (predefined_type))
+            value: (postfix_unary_expression
+              (identifier))))
+        right: (integer_literal))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (prefix_unary_expression
+          (cast_expression
+            type: (pointer_type
+              type: (predefined_type))
+            value: (prefix_unary_expression
+              (identifier)))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (prefix_unary_expression
+          (cast_expression
+            type: (pointer_type
+              type: (predefined_type))
+            value: (cast_expression
+              type: (pointer_type
+                type: (predefined_type))
+              value: (identifier))))))))
+
+================================================================================
+Dereference of a pointer cast with an access after an increment
+================================================================================
+
+x = *(int*)p++->q;
+x = *(int*)p++[1] + 2;
+x = *(int*)p!.q;
+*(int*)p++->q = 1;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (prefix_unary_expression
+          (cast_expression
+            type: (pointer_type
+              type: (predefined_type))
+            value: (member_access_expression
+              expression: (postfix_unary_expression
+                (identifier))
+              name: (identifier)))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (prefix_unary_expression
+            (cast_expression
+              type: (pointer_type
+                type: (predefined_type))
+              value: (element_access_expression
+                expression: (postfix_unary_expression
+                  (identifier))
+                subscript: (bracketed_argument_list
+                  (argument
+                    (integer_literal))))))
+          right: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (prefix_unary_expression
+          (cast_expression
+            type: (pointer_type
+              type: (predefined_type))
+            value: (member_access_expression
+              expression: (postfix_unary_expression
+                (identifier))
+              name: (identifier)))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (prefix_unary_expression
+          (cast_expression
+            type: (pointer_type
+              type: (predefined_type))
+            value: (member_access_expression
+              expression: (postfix_unary_expression
+                (identifier))
+              name: (identifier))))
+        right: (integer_literal)))))
+
+================================================================================
+Constant pattern with a cast
+================================================================================
+
+x = y is (A)B;
+x = y is (A)B or (A)C;
+x = y switch { (A)B => 1, (A.B)C when z => 2 };
+switch (y) { case (A)B: case (A)C when z: break; }
+x = y is (A, B) c;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (constant_pattern
+            (cast_expression
+              type: (identifier)
+              value: (identifier)))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (or_pattern
+            left: (constant_pattern
+              (cast_expression
+                type: (identifier)
+                value: (identifier)))
+            right: (constant_pattern
+              (cast_expression
+                type: (identifier)
+                value: (identifier))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (switch_expression
+          (identifier)
+          (switch_expression_arm
+            (constant_pattern
+              (cast_expression
+                type: (identifier)
+                value: (identifier)))
+            (integer_literal))
+          (switch_expression_arm
+            (constant_pattern
+              (cast_expression
+                type: (qualified_name
+                  qualifier: (identifier)
+                  name: (identifier))
+                value: (identifier)))
+            (when_clause
+              (identifier))
+            (integer_literal))))))
+  (global_statement
+    (switch_statement
+      value: (identifier)
+      body: (switch_body
+        (switch_section
+          (constant_pattern
+            (cast_expression
+              type: (identifier)
+              value: (identifier))))
+        (switch_section
+          (constant_pattern
+            (cast_expression
+              type: (identifier)
+              value: (identifier)))
+          (when_clause
+            (identifier))
+          (break_statement)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            (positional_pattern_clause
+              (subpattern
+                (constant_pattern
+                  (identifier)))
+              (subpattern
+                (constant_pattern
+                  (identifier))))
+            name: (identifier)))))))
+
+================================================================================
+Pointer declared in a for or foreach statement
+================================================================================
+
+for (A* p = x; p < q; p++) { }
+for (i * j; ; ) { }
+foreach (A* p in x) { }
+foreach (A<B>* p in x) { }
+foreach (A<B, C>* p in x) { }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (for_statement
+      initializer: (variable_declaration
+        type: (pointer_type
+          type: (identifier))
+        (variable_declarator
+          name: (identifier)
+          (identifier)))
+      condition: (binary_expression
+        left: (identifier)
+        right: (identifier))
+      update: (postfix_unary_expression
+        (identifier))
+      body: (block)))
+  (global_statement
+    (for_statement
+      initializer: (variable_declaration
+        type: (pointer_type
+          type: (identifier))
+        (variable_declarator
+          name: (identifier)))
+      body: (block)))
+  (global_statement
+    (foreach_statement
+      type: (pointer_type
+        type: (identifier))
+      left: (identifier)
+      right: (identifier)
+      body: (block)))
+  (global_statement
+    (foreach_statement
+      type: (pointer_type
+        type: (generic_name
+          (identifier)
+          (type_argument_list
+            (identifier))))
+      left: (identifier)
+      right: (identifier)
+      body: (block)))
+  (global_statement
+    (foreach_statement
+      type: (pointer_type
+        type: (generic_name
+          (identifier)
+          (type_argument_list
+            (identifier)
+            (identifier))))
+      left: (identifier)
+      right: (identifier)
+      body: (block))))
+
+================================================================================
+Comparisons with a dereferenced operand in one argument list
+================================================================================
+
+M(a < b, c > *p, d);
+M(a < b, c > *p, d = 3);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (binary_expression
+              left: (identifier)
+              right: (identifier)))
+          (argument
+            (binary_expression
+              left: (identifier)
+              right: (prefix_unary_expression
+                (identifier))))
+          (argument
+            (identifier))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (binary_expression
+              left: (identifier)
+              right: (identifier)))
+          (argument
+            (binary_expression
+              left: (identifier)
+              right: (prefix_unary_expression
+                (identifier))))
+          (argument
+            (assignment_expression
+              left: (identifier)
+              right: (integer_literal))))))))
+
+================================================================================
+Conditional access followed by member accesses
+================================================================================
+
+x = a?.b.c;
+x = a?.b.c?.d[0].e();
+x = a?.b!.c;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (conditional_access_expression
+          condition: (identifier)
+          (member_access_expression
+            expression: (member_binding_expression
+              name: (identifier))
+            name: (identifier))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (conditional_access_expression
+          condition: (identifier)
+          (conditional_access_expression
+            condition: (member_access_expression
+              expression: (member_binding_expression
+                name: (identifier))
+              name: (identifier))
+            (invocation_expression
+              function: (member_access_expression
+                expression: (element_access_expression
+                  expression: (member_binding_expression
+                    name: (identifier))
+                  subscript: (bracketed_argument_list
+                    (argument
+                      (integer_literal))))
+                name: (identifier))
+              arguments: (argument_list)))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (conditional_access_expression
+          condition: (identifier)
+          (member_access_expression
+            expression: (postfix_unary_expression
+              (member_binding_expression
+                name: (identifier)))
+            name: (identifier)))))))
+
+================================================================================
+Pattern combinators and a positional pattern with constants
+================================================================================
+
+x = a is not B and C;
+x = a is { } and B;
+x = a is (B.C, 1) d;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (and_pattern
+            left: (negated_pattern
+              (constant_pattern
+                (identifier)))
+            right: (constant_pattern
+              (identifier)))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (and_pattern
+            left: (recursive_pattern
+              (property_pattern_clause))
+            right: (constant_pattern
+              (identifier)))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            (positional_pattern_clause
+              (subpattern
+                (constant_pattern
+                  (member_access_expression
+                    expression: (identifier)
+                    name: (identifier))))
+              (subpattern
+                (constant_pattern
+                  (integer_literal))))
+            name: (identifier)))))))
+
+================================================================================
+Assignment to a checked or refvalue expression
+================================================================================
+
+unchecked(x) = 1;
+unchecked(x) += checked(y + 1);
+__refvalue(r, int) = 1;
+__refvalue(r, A<B>).c = unchecked(d) - 1;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (checked_expression
+          (identifier))
+        right: (integer_literal))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (checked_expression
+          (identifier))
+        right: (checked_expression
+          (binary_expression
+            left: (identifier)
+            right: (integer_literal))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (refvalue_expression
+          value: (identifier)
+          type: (predefined_type))
+        right: (integer_literal))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (member_access_expression
+          expression: (refvalue_expression
+            value: (identifier)
+            type: (generic_name
+              (identifier)
+              (type_argument_list
+                (identifier))))
+          name: (identifier))
+        right: (binary_expression
+          left: (checked_expression
+            (identifier))
+          right: (integer_literal))))))
+
+================================================================================
+Pointer to an array type
+================================================================================
+
+string[]* p = q;
+A<B>[,]* p, q;
+x = (int[][]*)p;
+void M(string[]* p, out A.B[]** q) { }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (pointer_type
+          type: (array_type
+            type: (predefined_type)
+            rank: (array_rank_specifier)))
+        (variable_declarator
+          name: (identifier)
+          (identifier)))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (pointer_type
+          type: (array_type
+            type: (generic_name
+              (identifier)
+              (type_argument_list
+                (identifier)))
+            rank: (array_rank_specifier)))
+        (variable_declarator
+          name: (identifier))
+        (variable_declarator
+          name: (identifier)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (cast_expression
+          type: (pointer_type
+            type: (array_type
+              type: (array_type
+                type: (predefined_type)
+                rank: (array_rank_specifier))
+              rank: (array_rank_specifier)))
+          value: (identifier)))))
+  (global_statement
+    (local_function_statement
+      type: (predefined_type)
+      name: (identifier)
+      parameters: (parameter_list
+        (parameter
+          type: (pointer_type
+            type: (array_type
+              type: (predefined_type)
+              rank: (array_rank_specifier)))
+          name: (identifier))
+        (parameter
+          (modifier)
+          type: (pointer_type
+            type: (pointer_type
+              type: (array_type
+                type: (qualified_name
+                  qualifier: (identifier)
+                  name: (identifier))
+                rank: (array_rank_specifier))))
+          name: (identifier)))
+      body: (block))))
+
+================================================================================
+Multiplication of an array element
+================================================================================
+
+x = a[1] * b;
+F(a[1] * b, c);
+x = (a[1] * b, c);
+x = new int[a[1] * b];
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (element_access_expression
+            expression: (identifier)
+            subscript: (bracketed_argument_list
+              (argument
+                (integer_literal))))
+          right: (identifier)))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (binary_expression
+              left: (element_access_expression
+                expression: (identifier)
+                subscript: (bracketed_argument_list
+                  (argument
+                    (integer_literal))))
+              right: (identifier)))
+          (argument
+            (identifier))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (tuple_expression
+          (argument
+            (binary_expression
+              left: (element_access_expression
+                expression: (identifier)
+                subscript: (bracketed_argument_list
+                  (argument
+                    (integer_literal))))
+              right: (identifier)))
+          (argument
+            (identifier))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (array_creation_expression
+          type: (array_type
+            type: (predefined_type)
+            rank: (array_rank_specifier
+              (binary_expression
+                left: (element_access_expression
+                  expression: (identifier)
+                  subscript: (bracketed_argument_list
+                    (argument
+                      (integer_literal))))
+                right: (identifier)))))))))

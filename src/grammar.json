@@ -4422,8 +4422,12 @@
           "name": "predefined_type"
         },
         {
-          "type": "SYMBOL",
-          "name": "tuple_type"
+          "type": "PREC_DYNAMIC",
+          "value": -5,
+          "content": {
+            "type": "SYMBOL",
+            "name": "tuple_type"
+          }
         },
         {
           "type": "SYMBOL",
@@ -5080,31 +5084,40 @@
       ]
     },
     "tuple_element": {
-      "type": "SEQ",
+      "type": "CHOICE",
       "members": [
         {
-          "type": "FIELD",
-          "name": "type",
+          "type": "PREC_RIGHT",
+          "value": 2,
           "content": {
-            "type": "SYMBOL",
-            "name": "type"
+            "type": "FIELD",
+            "name": "type",
+            "content": {
+              "type": "SYMBOL",
+              "name": "type"
+            }
           }
         },
         {
-          "type": "FIELD",
-          "name": "name",
-          "content": {
-            "type": "CHOICE",
-            "members": [
-              {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "type",
+              "content": {
+                "type": "SYMBOL",
+                "name": "type"
+              }
+            },
+            {
+              "type": "FIELD",
+              "name": "name",
+              "content": {
                 "type": "SYMBOL",
                 "name": "identifier"
-              },
-              {
-                "type": "BLANK"
               }
-            ]
-          }
+            }
+          ]
         }
       ]
     },
@@ -7639,29 +7652,33 @@
       }
     },
     "_variable_designation": {
-      "type": "PREC",
-      "value": 1,
-      "content": {
-        "type": "CHOICE",
-        "members": [
-          {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "PREC",
+          "value": 1,
+          "content": {
             "type": "SYMBOL",
             "name": "discard"
-          },
-          {
+          }
+        },
+        {
+          "type": "PREC",
+          "value": 1,
+          "content": {
             "type": "SYMBOL",
             "name": "parenthesized_variable_designation"
-          },
-          {
-            "type": "FIELD",
-            "name": "name",
-            "content": {
-              "type": "SYMBOL",
-              "name": "identifier"
-            }
           }
-        ]
-      }
+        },
+        {
+          "type": "FIELD",
+          "name": "name",
+          "content": {
+            "type": "SYMBOL",
+            "name": "identifier"
+          }
+        }
+      ]
     },
     "parenthesized_variable_designation": {
       "type": "SEQ",
@@ -13909,6 +13926,29 @@
     [
       "_simple_name",
       "subpattern"
+    ],
+    [
+      "tuple_element",
+      "type_pattern"
+    ],
+    [
+      "parameter",
+      "tuple_element",
+      "_variable_designation",
+      "declaration_expression"
+    ],
+    [
+      "parameter",
+      "_variable_designation"
+    ],
+    [
+      "parameter",
+      "_simple_name",
+      "_variable_designation"
+    ],
+    [
+      "_variable_designation",
+      "declaration_expression"
     ],
     [
       "tuple_element",

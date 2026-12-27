@@ -8459,3 +8459,948 @@ x = y is A(B<C> d) or E;
                     name: (identifier)))))
             right: (constant_pattern
               (identifier))))))))
+
+================================================================================
+Declaration pattern with a tuple array type
+================================================================================
+
+if (x is (int, int)[] p) { }
+if (x is not (string, string)[] p) { }
+if (x is (int a, int b)[] p) { }
+switch (x) { case (int, int)[] p: break; }
+if (e.F(N.U) is not (string?, string?)[] p) { }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (declaration_pattern
+          type: (array_type
+            type: (tuple_type
+              (tuple_element
+                type: (predefined_type))
+              (tuple_element
+                type: (predefined_type)))
+            rank: (array_rank_specifier))
+          name: (identifier)))
+      consequence: (block)))
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (negated_pattern
+          (declaration_pattern
+            type: (array_type
+              type: (tuple_type
+                (tuple_element
+                  type: (predefined_type))
+                (tuple_element
+                  type: (predefined_type)))
+              rank: (array_rank_specifier))
+            name: (identifier))))
+      consequence: (block)))
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (declaration_pattern
+          type: (array_type
+            type: (tuple_type
+              (tuple_element
+                type: (predefined_type)
+                name: (identifier))
+              (tuple_element
+                type: (predefined_type)
+                name: (identifier)))
+            rank: (array_rank_specifier))
+          name: (identifier)))
+      consequence: (block)))
+  (global_statement
+    (switch_statement
+      value: (identifier)
+      body: (switch_body
+        (switch_section
+          (declaration_pattern
+            type: (array_type
+              type: (tuple_type
+                (tuple_element
+                  type: (predefined_type))
+                (tuple_element
+                  type: (predefined_type)))
+              rank: (array_rank_specifier))
+            name: (identifier))
+          (break_statement)))))
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (invocation_expression
+          function: (member_access_expression
+            expression: (identifier)
+            name: (identifier))
+          arguments: (argument_list
+            (argument
+              (member_access_expression
+                expression: (identifier)
+                name: (identifier)))))
+        pattern: (negated_pattern
+          (declaration_pattern
+            type: (array_type
+              type: (tuple_type
+                (tuple_element
+                  type: (nullable_type
+                    type: (predefined_type)))
+                (tuple_element
+                  type: (nullable_type
+                    type: (predefined_type))))
+              rank: (array_rank_specifier))
+            name: (identifier))))
+      consequence: (block))))
+
+================================================================================
+Declaration pattern with a tuple array type of names
+================================================================================
+
+if (x is (A, B)[] p) { }
+if (x is (A a, B b)[] p) { }
+if (x is (A<int>, B.C, D[])[] p) { }
+if (x is (A a, B)[] _) { }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (declaration_pattern
+          type: (array_type
+            type: (tuple_type
+              (tuple_element
+                type: (identifier))
+              (tuple_element
+                type: (identifier)))
+            rank: (array_rank_specifier))
+          name: (identifier)))
+      consequence: (block)))
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (declaration_pattern
+          type: (array_type
+            type: (tuple_type
+              (tuple_element
+                type: (identifier)
+                name: (identifier))
+              (tuple_element
+                type: (identifier)
+                name: (identifier)))
+            rank: (array_rank_specifier))
+          name: (identifier)))
+      consequence: (block)))
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (declaration_pattern
+          type: (array_type
+            type: (tuple_type
+              (tuple_element
+                type: (generic_name
+                  (identifier)
+                  (type_argument_list
+                    (predefined_type))))
+              (tuple_element
+                type: (qualified_name
+                  qualifier: (identifier)
+                  name: (identifier)))
+              (tuple_element
+                type: (array_type
+                  type: (identifier)
+                  rank: (array_rank_specifier))))
+            rank: (array_rank_specifier))
+          name: (identifier)))
+      consequence: (block)))
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (declaration_pattern
+          type: (array_type
+            type: (tuple_type
+              (tuple_element
+                type: (identifier)
+                name: (identifier))
+              (tuple_element
+                type: (identifier)))
+            rank: (array_rank_specifier))
+          (discard)))
+      consequence: (block))))
+
+================================================================================
+Declaration pattern with nested and jagged tuple array types
+================================================================================
+
+if (x is (int, int)[][] p) { }
+if (x is (A, B)[,] p) { }
+if (x is ((A, B), C)[] p) { }
+if (x is ((A, B)[], C)[] p) { }
+if (x is (A, B)[]?[] p) { }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (declaration_pattern
+          type: (array_type
+            type: (array_type
+              type: (tuple_type
+                (tuple_element
+                  type: (predefined_type))
+                (tuple_element
+                  type: (predefined_type)))
+              rank: (array_rank_specifier))
+            rank: (array_rank_specifier))
+          name: (identifier)))
+      consequence: (block)))
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (declaration_pattern
+          type: (array_type
+            type: (tuple_type
+              (tuple_element
+                type: (identifier))
+              (tuple_element
+                type: (identifier)))
+            rank: (array_rank_specifier))
+          name: (identifier)))
+      consequence: (block)))
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (declaration_pattern
+          type: (array_type
+            type: (tuple_type
+              (tuple_element
+                type: (tuple_type
+                  (tuple_element
+                    type: (identifier))
+                  (tuple_element
+                    type: (identifier))))
+              (tuple_element
+                type: (identifier)))
+            rank: (array_rank_specifier))
+          name: (identifier)))
+      consequence: (block)))
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (declaration_pattern
+          type: (array_type
+            type: (tuple_type
+              (tuple_element
+                type: (array_type
+                  type: (tuple_type
+                    (tuple_element
+                      type: (identifier))
+                    (tuple_element
+                      type: (identifier)))
+                  rank: (array_rank_specifier)))
+              (tuple_element
+                type: (identifier)))
+            rank: (array_rank_specifier))
+          name: (identifier)))
+      consequence: (block)))
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (declaration_pattern
+          type: (array_type
+            type: (nullable_type
+              type: (array_type
+                type: (tuple_type
+                  (tuple_element
+                    type: (identifier))
+                  (tuple_element
+                    type: (identifier)))
+                rank: (array_rank_specifier)))
+            rank: (array_rank_specifier))
+          name: (identifier)))
+      consequence: (block))))
+
+================================================================================
+Tuple array type pattern without a designation
+================================================================================
+
+y = x is (int, int)[];
+y = x is not (A, B)[];
+y = x is (A a, B b)[] ? 1 : 2;
+y = x is (A, B)[] ? (a) : (b);
+y = x is (A, B)[] && z;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_expression
+          left: (identifier)
+          right: (array_type
+            type: (tuple_type
+              (tuple_element
+                type: (predefined_type))
+              (tuple_element
+                type: (predefined_type)))
+            rank: (array_rank_specifier))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (negated_pattern
+            (type_pattern
+              type: (array_type
+                type: (tuple_type
+                  (tuple_element
+                    type: (identifier))
+                  (tuple_element
+                    type: (identifier)))
+                rank: (array_rank_specifier))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (conditional_expression
+          condition: (is_expression
+            left: (identifier)
+            right: (array_type
+              type: (tuple_type
+                (tuple_element
+                  type: (identifier)
+                  name: (identifier))
+                (tuple_element
+                  type: (identifier)
+                  name: (identifier)))
+              rank: (array_rank_specifier)))
+          consequence: (integer_literal)
+          alternative: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (conditional_expression
+          condition: (is_expression
+            left: (identifier)
+            right: (array_type
+              type: (tuple_type
+                (tuple_element
+                  type: (identifier))
+                (tuple_element
+                  type: (identifier)))
+              rank: (array_rank_specifier)))
+          consequence: (parenthesized_expression
+            (identifier))
+          alternative: (parenthesized_expression
+            (identifier))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (is_expression
+            left: (identifier)
+            right: (array_type
+              type: (tuple_type
+                (tuple_element
+                  type: (identifier))
+                (tuple_element
+                  type: (identifier)))
+              rank: (array_rank_specifier)))
+          right: (identifier))))))
+
+================================================================================
+Tuple array types in switch arms and case labels
+================================================================================
+
+y = x switch {
+  (A, B)[] => 1,
+  (int a, int b)[] p when p.L > 0 => 2,
+  _ => 0
+};
+switch (x) {
+  case (A, B)[]: break;
+  case (int, int)[] when a: break;
+  case (A a, B b)[] p when p.L > 0: break;
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (switch_expression
+          (identifier)
+          (switch_expression_arm
+            (type_pattern
+              type: (array_type
+                type: (tuple_type
+                  (tuple_element
+                    type: (identifier))
+                  (tuple_element
+                    type: (identifier)))
+                rank: (array_rank_specifier)))
+            (integer_literal))
+          (switch_expression_arm
+            (declaration_pattern
+              type: (array_type
+                type: (tuple_type
+                  (tuple_element
+                    type: (predefined_type)
+                    name: (identifier))
+                  (tuple_element
+                    type: (predefined_type)
+                    name: (identifier)))
+                rank: (array_rank_specifier))
+              name: (identifier))
+            (when_clause
+              (binary_expression
+                left: (member_access_expression
+                  expression: (identifier)
+                  name: (identifier))
+                right: (integer_literal)))
+            (integer_literal))
+          (switch_expression_arm
+            (discard)
+            (integer_literal))))))
+  (global_statement
+    (switch_statement
+      value: (identifier)
+      body: (switch_body
+        (switch_section
+          (type_pattern
+            type: (array_type
+              type: (tuple_type
+                (tuple_element
+                  type: (identifier))
+                (tuple_element
+                  type: (identifier)))
+              rank: (array_rank_specifier)))
+          (break_statement))
+        (switch_section
+          (type_pattern
+            type: (array_type
+              type: (tuple_type
+                (tuple_element
+                  type: (predefined_type))
+                (tuple_element
+                  type: (predefined_type)))
+              rank: (array_rank_specifier)))
+          (when_clause
+            (identifier))
+          (break_statement))
+        (switch_section
+          (declaration_pattern
+            type: (array_type
+              type: (tuple_type
+                (tuple_element
+                  type: (identifier)
+                  name: (identifier))
+                (tuple_element
+                  type: (identifier)
+                  name: (identifier)))
+              rank: (array_rank_specifier))
+            name: (identifier))
+          (when_clause
+            (binary_expression
+              left: (member_access_expression
+                expression: (identifier)
+                name: (identifier))
+              right: (integer_literal)))
+          (break_statement))))))
+
+================================================================================
+Tuple array types inside other patterns
+================================================================================
+
+y = x is { P: (A, B)[] p };
+y = x is ((A, B)[] p, _);
+y = x is [(int, int)[] p, .. (A a, B b)[] q];
+y = x is Q((A, B)[] p, 1);
+y = x is A or (int, int)[];
+y = x is (A, B)[] and { Length: 1 };
+y = x is (A, B)[] { Length: 1 } p;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            (property_pattern_clause
+              (subpattern
+                (identifier)
+                (declaration_pattern
+                  type: (array_type
+                    type: (tuple_type
+                      (tuple_element
+                        type: (identifier))
+                      (tuple_element
+                        type: (identifier)))
+                    rank: (array_rank_specifier))
+                  name: (identifier)))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            (positional_pattern_clause
+              (subpattern
+                (declaration_pattern
+                  type: (array_type
+                    type: (tuple_type
+                      (tuple_element
+                        type: (identifier))
+                      (tuple_element
+                        type: (identifier)))
+                    rank: (array_rank_specifier))
+                  name: (identifier)))
+              (subpattern
+                (discard))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (list_pattern
+            (declaration_pattern
+              type: (array_type
+                type: (tuple_type
+                  (tuple_element
+                    type: (predefined_type))
+                  (tuple_element
+                    type: (predefined_type)))
+                rank: (array_rank_specifier))
+              name: (identifier))
+            (slice_pattern
+              (declaration_pattern
+                type: (array_type
+                  type: (tuple_type
+                    (tuple_element
+                      type: (identifier)
+                      name: (identifier))
+                    (tuple_element
+                      type: (identifier)
+                      name: (identifier)))
+                  rank: (array_rank_specifier))
+                name: (identifier))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            type: (identifier)
+            (positional_pattern_clause
+              (subpattern
+                (declaration_pattern
+                  type: (array_type
+                    type: (tuple_type
+                      (tuple_element
+                        type: (identifier))
+                      (tuple_element
+                        type: (identifier)))
+                    rank: (array_rank_specifier))
+                  name: (identifier)))
+              (subpattern
+                (constant_pattern
+                  (integer_literal)))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (or_pattern
+            left: (constant_pattern
+              (identifier))
+            right: (type_pattern
+              type: (array_type
+                type: (tuple_type
+                  (tuple_element
+                    type: (predefined_type))
+                  (tuple_element
+                    type: (predefined_type)))
+                rank: (array_rank_specifier))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (and_pattern
+            left: (type_pattern
+              type: (array_type
+                type: (tuple_type
+                  (tuple_element
+                    type: (identifier))
+                  (tuple_element
+                    type: (identifier)))
+                rank: (array_rank_specifier)))
+            right: (recursive_pattern
+              (property_pattern_clause
+                (subpattern
+                  (identifier)
+                  (constant_pattern
+                    (integer_literal))))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            type: (array_type
+              type: (tuple_type
+                (tuple_element
+                  type: (identifier))
+                (tuple_element
+                  type: (identifier)))
+              rank: (array_rank_specifier))
+            (property_pattern_clause
+              (subpattern
+                (identifier)
+                (constant_pattern
+                  (integer_literal))))
+            name: (identifier)))))))
+
+================================================================================
+Tuple array type pattern split by comments and directives
+================================================================================
+
+if (x is (int, /* a */ int) // b
+  [ /* c */ ] /* d */ p) { }
+if (x is (A a,
+#if true
+  B b
+#endif
+  )[]
+#region R
+  p) { }
+#endregion
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (declaration_pattern
+          type: (array_type
+            type: (tuple_type
+              (tuple_element
+                type: (predefined_type))
+              (comment)
+              (tuple_element
+                type: (predefined_type)))
+            (comment)
+            rank: (array_rank_specifier
+              (comment)))
+          (comment)
+          name: (identifier)))
+      consequence: (block)))
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (declaration_pattern
+          type: (array_type
+            type: (tuple_type
+              (tuple_element
+                type: (identifier)
+                name: (identifier))
+              (preproc_if
+                condition: (boolean_literal))
+              (tuple_element
+                type: (identifier)
+                name: (identifier))
+              (preproc_endif))
+            rank: (array_rank_specifier))
+          (preproc_region
+            content: (preproc_arg))
+          name: (identifier)))
+      consequence: (block)))
+  (preproc_endregion))
+
+================================================================================
+Tuple without a rank in a pattern is a positional pattern
+================================================================================
+
+y = x is (int, int);
+y = x is (int, int) ? 1 : 2;
+y = x is (int, int) && z;
+if (x is (A, B) p) { }
+if (x is (int a, int b) p) { }
+if (x is (int a, B)) { }
+y = x switch { (A a, B b) => 1, (int, int) p => 2 };
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            (positional_pattern_clause
+              (subpattern
+                (type_pattern
+                  type: (predefined_type)))
+              (subpattern
+                (type_pattern
+                  type: (predefined_type)))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (conditional_expression
+          condition: (is_pattern_expression
+            expression: (identifier)
+            pattern: (recursive_pattern
+              (positional_pattern_clause
+                (subpattern
+                  (type_pattern
+                    type: (predefined_type)))
+                (subpattern
+                  (type_pattern
+                    type: (predefined_type))))))
+          consequence: (integer_literal)
+          alternative: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (is_pattern_expression
+            expression: (identifier)
+            pattern: (recursive_pattern
+              (positional_pattern_clause
+                (subpattern
+                  (type_pattern
+                    type: (predefined_type)))
+                (subpattern
+                  (type_pattern
+                    type: (predefined_type))))))
+          right: (identifier)))))
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (recursive_pattern
+          (positional_pattern_clause
+            (subpattern
+              (constant_pattern
+                (identifier)))
+            (subpattern
+              (constant_pattern
+                (identifier))))
+          name: (identifier)))
+      consequence: (block)))
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (recursive_pattern
+          (positional_pattern_clause
+            (subpattern
+              (declaration_pattern
+                type: (predefined_type)
+                name: (identifier)))
+            (subpattern
+              (declaration_pattern
+                type: (predefined_type)
+                name: (identifier))))
+          name: (identifier)))
+      consequence: (block)))
+  (global_statement
+    (if_statement
+      condition: (is_pattern_expression
+        expression: (identifier)
+        pattern: (recursive_pattern
+          (positional_pattern_clause
+            (subpattern
+              (declaration_pattern
+                type: (predefined_type)
+                name: (identifier)))
+            (subpattern
+              (constant_pattern
+                (identifier))))))
+      consequence: (block)))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (switch_expression
+          (identifier)
+          (switch_expression_arm
+            (recursive_pattern
+              (positional_pattern_clause
+                (subpattern
+                  (declaration_pattern
+                    type: (identifier)
+                    name: (identifier)))
+                (subpattern
+                  (declaration_pattern
+                    type: (identifier)
+                    name: (identifier)))))
+            (integer_literal))
+          (switch_expression_arm
+            (recursive_pattern
+              (positional_pattern_clause
+                (subpattern
+                  (type_pattern
+                    type: (predefined_type)))
+                (subpattern
+                  (type_pattern
+                    type: (predefined_type))))
+              name: (identifier))
+            (integer_literal)))))))
+
+================================================================================
+Tuple element names outside patterns
+================================================================================
+
+(int a, int b) = z;
+var q = (int a, B b);
+M((A a, B b));
+y = (A a, B b) => 1;
+y = ((int, int)[])z;
+(int a, int b)[] r = z;
+foreach ((int a, B b) in z) { }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (tuple_expression
+          (argument
+            (declaration_expression
+              type: (predefined_type)
+              name: (identifier)))
+          (argument
+            (declaration_expression
+              type: (predefined_type)
+              name: (identifier))))
+        right: (identifier))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (tuple_expression
+            (argument
+              (declaration_expression
+                type: (predefined_type)
+                name: (identifier)))
+            (argument
+              (declaration_expression
+                type: (identifier)
+                name: (identifier))))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (tuple_expression
+              (argument
+                (declaration_expression
+                  type: (identifier)
+                  name: (identifier)))
+              (argument
+                (declaration_expression
+                  type: (identifier)
+                  name: (identifier)))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (parameter_list
+            (parameter
+              type: (identifier)
+              name: (identifier))
+            (parameter
+              type: (identifier)
+              name: (identifier)))
+          body: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (cast_expression
+          type: (array_type
+            type: (tuple_type
+              (tuple_element
+                type: (predefined_type))
+              (tuple_element
+                type: (predefined_type)))
+            rank: (array_rank_specifier))
+          value: (identifier)))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (array_type
+          type: (tuple_type
+            (tuple_element
+              type: (predefined_type)
+              name: (identifier))
+            (tuple_element
+              type: (predefined_type)
+              name: (identifier)))
+          rank: (array_rank_specifier))
+        (variable_declarator
+          name: (identifier)
+          (identifier)))))
+  (global_statement
+    (foreach_statement
+      left: (tuple_expression
+        (argument
+          (declaration_expression
+            type: (predefined_type)
+            name: (identifier)))
+        (argument
+          (declaration_expression
+            type: (identifier)
+            name: (identifier))))
+      right: (identifier)
+      body: (block))))

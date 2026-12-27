@@ -50,6 +50,13 @@ export default grammar({
     [$._simple_name, $.type_parameter],
     [$._simple_name, $.subpattern],
 
+    // `x is (A a, B b)` is a positional pattern, but `x is (A a, B b)[] c` has a tuple type.
+    [$.tuple_element, $.type_pattern],
+    [$.parameter, $.tuple_element, $._variable_designation, $.declaration_expression],
+    [$.parameter, $._variable_designation],
+    [$.parameter, $._simple_name, $._variable_designation],
+    [$._variable_designation, $.declaration_expression],
+
     [$.tuple_element, $.using_variable_declarator],
     [$.tuple_element, $.declaration_expression],
     [$.type, $._var_deconstruction],
@@ -1051,7 +1058,9 @@ export default grammar({
       $.pointer_type,
       $.function_pointer_type,
       $.predefined_type,
-      $.tuple_type,
+      // `x is (int, int)` is a positional pattern. The base type of an array does not come
+      // through here, so `x is (int, int)[]` keeps its tuple type.
+      prec.dynamic(-5, $.tuple_type),
       $.ref_type,
       $.scoped_type,
     ),
@@ -1188,9 +1197,10 @@ export default grammar({
       ')',
     ),
 
-    tuple_element: $ => seq(
-      field('type', $.type),
-      field('name', optional($.identifier)),
+    tuple_element: $ => choice(
+      // The same precedence as `type_pattern`, so that neither is dropped too early.
+      prec.right(2, field('type', $.type)),
+      seq(field('type', $.type), field('name', $.identifier)),
     ),
 
     statement: $ => prec(1, choice(
@@ -1682,11 +1692,12 @@ export default grammar({
       $._variable_designation,
     )),
 
-    _variable_designation: $ => prec(1, choice(
-      $.discard,
-      $.parenthesized_variable_designation,
+    // A name has no precedence here, because it may also be the name of a tuple element.
+    _variable_designation: $ => choice(
+      prec(1, $.discard),
+      prec(1, $.parenthesized_variable_designation),
       field('name', $.identifier),
-    )),
+    ),
 
     parenthesized_variable_designation: $ => seq(
       '(',

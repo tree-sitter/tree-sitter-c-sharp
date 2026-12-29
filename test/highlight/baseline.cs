@@ -129,11 +129,11 @@ namespace Namespace
     // <- keyword
     //   ^ type
     //     ^ punctuation.bracket
-    //       ^ property.definition
+    //       ^ constant
     //           ^ operator
     //             ^ number
     //               ^ punctuation.delimiter
-    //                 ^ property.definition
+    //                 ^ constant
     //                        ^ operator
     //                          ^ number
     //                             ^ punctuation.bracket
@@ -269,7 +269,7 @@ namespace Namespace
             const int dec = 1_2;
             // <- keyword
             //    ^ type.builtin
-            //        ^ variable
+            //        ^ constant
             //            ^ operator
             //              ^ number
             //               ^ number
@@ -278,7 +278,7 @@ namespace Namespace
             const long hex = 0xf_1l;
             // <- keyword
             //    ^ type.builtin
-            //         ^ variable
+            //         ^ constant
             //             ^ operator
             //               ^ number
             //                  ^ number
@@ -287,14 +287,14 @@ namespace Namespace
             const long hex2 = 0Xffff;
             // <- keyword
             //    ^ type.builtin
-            //         ^ variable
+            //         ^ constant
             //              ^ operator
             //                ^ number
             //                      ^ punctuation.delimiter
             const long hex3 = 0x_0_f;
             // <- keyword
             //    ^ type.builtin
-            //         ^ variable
+            //         ^ constant
             //              ^ operator
             //                ^ number
             //                  ^ number
@@ -305,14 +305,14 @@ namespace Namespace
             const UInt64 dec = 1uL;
             // <- keyword
             //    ^ type
-            //           ^ variable
+            //           ^ constant
             //               ^ operator
             //                 ^ number
             //                    ^ punctuation.delimiter
             const UInt16 bin = 0b0100_100;
             // <- keyword
             //    ^ type
-            //           ^ variable
+            //           ^ constant
             //               ^ operator
             //                 ^ number
             //                       ^ number
@@ -321,7 +321,7 @@ namespace Namespace
             const UInt16 bin2 = 0B01010__10;
             // <- keyword
             //    ^ type
-            //           ^ variable
+            //           ^ constant
             //                ^ operator
             //                  ^ number
             //                         ^ number
@@ -330,7 +330,7 @@ namespace Namespace
             const long bin3 = 0b_0_10;
             // <- keyword
             //    ^ type.builtin
-            //         ^ variable
+            //         ^ constant
             //              ^ operator
             //                ^ number
             //                  ^ number
@@ -342,11 +342,11 @@ namespace Namespace
             const bool t = true, u = false;
             // <- keyword
             //    ^ type.builtin
-            //         ^ variable
+            //         ^ constant
             //           ^ operator
             //             ^ constant.builtin
             //                 ^ punctuation.delimiter
-            //                   ^ variable
+            //                   ^ constant
             //                     ^ operator
             //                       ^ constant.builtin
             //                            ^ punctuation.delimiter
@@ -354,7 +354,7 @@ namespace Namespace
             const char c = 'a';
             // <- keyword
             //    ^ type.builtin
-            //         ^ variable
+            //         ^ constant
             //           ^ operator
             //             ^ string
             //              ^ string
@@ -362,14 +362,14 @@ namespace Namespace
             const char esc = '\n';
             // <- keyword
             //    ^ type.builtin
-            //         ^ variable
+            //         ^ constant
             //             ^ operator
             //                ^ string.escape
             //                  ^ string
             const char hex = '\xf09a';
             // <- keyword
             //    ^ type.builtin
-            //         ^ variable
+            //         ^ constant
             //             ^ operator
             //               ^ string
             //                 ^ string.escape
@@ -377,7 +377,7 @@ namespace Namespace
             const char uni16 = '\ua0bf';
             // <- keyword
             //    ^ type.builtin
-            //         ^ variable
+            //         ^ constant
             //               ^ operator
             //                 ^ string
             //                   ^ string.escape
@@ -385,7 +385,7 @@ namespace Namespace
             const char uni32 = '\UA0BFf9ca';
             // <- keyword
             //    ^ type.builtin
-            //         ^ variable
+            //         ^ constant
             //               ^ operator
             //                 ^ string
             //                   ^ string.escape
@@ -394,7 +394,7 @@ namespace Namespace
             const float s = 012.23F;
             // <- keyword
             //    ^ type.builtin
-            //          ^ variable
+            //          ^ constant
             //            ^ operator
             //              ^ number
             //                 ^ number
@@ -403,14 +403,14 @@ namespace Namespace
             const float e = 1e6f;
             // <- keyword
             //    ^ type.builtin
-            //          ^ variable
+            //          ^ constant
             //            ^ operator
             //              ^ number
             //                  ^ punctuation.delimiter
             const Single en = 0e-1f;
             // <- keyword
             //    ^ type
-            //           ^ variable
+            //           ^ constant
             //              ^ operator
             //                ^ number
             //                  ^ number
@@ -419,7 +419,7 @@ namespace Namespace
             const Single ep = 1_1e+12f;
             // <- keyword
             //    ^ type
-            //           ^ variable
+            //           ^ constant
             //              ^ operator
             //                ^ number
             //                 ^ number
@@ -430,7 +430,7 @@ namespace Namespace
             const double d = 0.9_9d;
             // <- keyword
             //    ^ type.builtin
-            //           ^ variable
+            //           ^ constant
             //             ^ operator
             //               ^ number
             //                ^ number
@@ -441,7 +441,7 @@ namespace Namespace
             const double e = .4_9d;
             // <- keyword
             //    ^ type.builtin
-            //           ^ variable
+            //           ^ constant
             //             ^ operator
             //               ^ number
             //                ^ number
@@ -451,7 +451,7 @@ namespace Namespace
             const decimal m = 0_1_2.9m;
             // <- keyword
             //    ^ type.builtin
-            //            ^ variable
+            //            ^ constant
             //              ^ operator
             //                ^ number
             //                 ^ number
@@ -464,7 +464,7 @@ namespace Namespace
             const Decimal m2 = 102.349M;
             // <- keyword
             //    ^ type
-            //            ^ variable
+            //            ^ constant
             //               ^ operator
             //                 ^ number
             //                    ^ number
@@ -474,7 +474,7 @@ namespace Namespace
             const string x = null;
             // <- keyword
             //    ^ type.builtin
-            //           ^ variable
+            //           ^ constant
             //             ^ operator
             //               ^ constant.builtin
             //                   ^ punctuation.delimiter
@@ -620,12 +620,12 @@ namespace Namespace
             //  ^ punctuation.bracket
             //   ^ type
             //    ^ punctuation.bracket
-            //     ^ variable
+            //     ^ constant
             //       ^ operator
             //         ^ punctuation.bracket
             //          ^ type
             //           ^ punctuation.bracket
-            //            ^ variable
+            //            ^ constant
             //             ^ punctuation.delimiter
             b = (float)a[0];
             // <- variable

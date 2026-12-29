@@ -90,7 +90,7 @@ enum Shape
 #if EXTENDED_SHAPES
 //  ^ constant
     Hexagon
-//  ^ property.definition
+//  ^ constant
 #endif
 }
 

@@ -306,6 +306,9 @@
 
 ;; Method calls
 
-(invocation_expression function: (identifier) @function)
-(invocation_expression (member_access_expression name: (identifier) @function))
-(invocation_expression (member_binding_expression name: (identifier) @function))
+; `Call()` and `Call<T>()`, on their own or after `.` or `?.`
+(invocation_expression function: [(identifier) @function (generic_name (identifier) @function)])
+(invocation_expression (member_access_expression
+  name: [(identifier) @function (generic_name (identifier) @function)]))
+(invocation_expression (member_binding_expression
+  name: [(identifier) @function (generic_name (identifier) @function)]))

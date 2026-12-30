@@ -7480,35 +7480,39 @@
             "type": "CHOICE",
             "members": [
               {
-                "type": "CHOICE",
-                "members": [
-                  {
-                    "type": "SEQ",
-                    "members": [
-                      {
-                        "type": "SYMBOL",
-                        "name": "expression"
-                      },
-                      {
-                        "type": "STRING",
-                        "value": ":"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "SEQ",
-                    "members": [
-                      {
-                        "type": "SYMBOL",
-                        "name": "identifier"
-                      },
-                      {
-                        "type": "STRING",
-                        "value": ":"
-                      }
-                    ]
-                  }
-                ]
+                "type": "PREC_DYNAMIC",
+                "value": 22,
+                "content": {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "expression"
+                        },
+                        {
+                          "type": "SYMBOL",
+                          "name": "identifier"
+                        },
+                        {
+                          "type": "ALIAS",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "_keyword_argument_name"
+                          },
+                          "named": true,
+                          "value": "identifier"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "STRING",
+                      "value": ":"
+                    }
+                  ]
+                }
               },
               {
                 "type": "BLANK"
@@ -7516,11 +7520,29 @@
             ]
           },
           {
-            "type": "SYMBOL",
-            "name": "pattern"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "pattern"
+              },
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_conditional_constant_pattern"
+                },
+                "named": true,
+                "value": "constant_pattern"
+              }
+            ]
           }
         ]
       }
+    },
+    "_conditional_constant_pattern": {
+      "type": "SYMBOL",
+      "name": "conditional_expression"
     },
     "relational_pattern": {
       "type": "PREC_LEFT",
@@ -13948,6 +13970,10 @@
     [
       "_simple_name",
       "subpattern"
+    ],
+    [
+      "_conditional_constant_pattern",
+      "non_lvalue_expression"
     ],
     [
       "tuple_element",

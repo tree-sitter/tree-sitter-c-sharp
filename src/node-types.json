@@ -1928,6 +1928,10 @@
           "named": true
         },
         {
+          "type": "conditional_expression",
+          "named": true
+        },
+        {
           "type": "default_expression",
           "named": true
         },

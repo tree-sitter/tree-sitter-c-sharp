@@ -10,6 +10,7 @@
 // @ts-check
 
 const PREC = {
+  NAME_INVOCATION_PATTERN: 22,
   GENERIC: 19,
   CONDITIONAL_BINDING: 19,
   DOT: 18,
@@ -49,6 +50,8 @@ export default grammar({
     [$._simple_name, $._generic_cast_type],
     [$._simple_name, $.type_parameter],
     [$._simple_name, $.subpattern],
+    // A conditional in parentheses can be a tuple element or a positional subpattern.
+    [$._conditional_constant_pattern, $.non_lvalue_expression],
 
     // `x is (A a, B b)` is a positional pattern, but `x is (A a, B b)[] c` has a tuple type.
     [$.tuple_element, $.type_pattern],
@@ -944,7 +947,7 @@ export default grammar({
 
     argument_list: $ => seq('(', commaSep($.argument), ')'),
 
-    // Keywords elsewhere, but only a name can come before the `:` of an argument.
+    // Keywords elsewhere, but names before the `:` of an argument or subpattern.
     // A rule of their own adds far fewer parser states than listing them inline.
     _keyword_argument_name: _ => choice('async', 'await'),
 
@@ -1519,7 +1522,8 @@ export default grammar({
       prec.dynamic(5, $.conditional_access_expression),
       // Far above `recursive_pattern`, whose subpatterns can add to its own precedence, but
       // below one that declares a variable of a generic type: `x is A(B<C> d)`.
-      prec.dynamic(22, alias($._name_invocation_pattern, $.invocation_expression)),
+      prec.dynamic(PREC.NAME_INVOCATION_PATTERN,
+        alias($._name_invocation_pattern, $.invocation_expression)),
       prec.dynamic(5, alias($._complex_invocation_expression, $.invocation_expression)),
       prec.dynamic(2, choice(
         $.checked_expression,
@@ -1665,14 +1669,17 @@ export default grammar({
     )),
 
     subpattern: $ => prec.right(seq(
-      optional(
-        choice(
-          seq($.expression, ':'),
-          seq($.identifier, ':'),
-        ),
-      ),
-      $.pattern,
+      // Prefer a named subpattern over an invocation in `x is A(async: 1)`.
+      optional(prec.dynamic(PREC.NAME_INVOCATION_PATTERN, seq(
+        choice($.expression, $.identifier, alias($._keyword_argument_name, $.identifier)),
+        ':',
+      ))),
+      choice($.pattern, alias($._conditional_constant_pattern, $.constant_pattern)),
     )),
+
+    // In `x is (a ? 1 : 2, 3)`, the conditional is a constant pattern. Keep it here so
+    // `x is A ? 1 : 2` still tests a type and `case a ? 1 : 2:` keeps its expression.
+    _conditional_constant_pattern: $ => $.conditional_expression,
 
     // The operand ends at the first operator that does not bind tighter than a
     // comparison: `x is > 1 && y` is `(x is > 1) && y`.

@@ -9404,3 +9404,157 @@ foreach ((int a, B b) in z) { }
             name: (identifier))))
       right: (identifier)
       body: (block))))
+
+================================================================================
+Positional pattern with one item and properties
+================================================================================
+
+class X {
+  bool A() => a is (K.G) { B: 1 };
+  bool C() => a is (K.G) /* c */ { B: 1 } n or (null) { D: 2 };
+  bool D() => a is not (A or B) { P: > 3 };
+  bool E() => a is (K.G);
+  int H() => a switch {
+    (1) { B: 2 } when c => 2,
+    (1)
+#pragma warning disable X
+    { B: 2 } q when c => 3,
+    (1) when c => 4,
+  };
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (arrow_expression_clause
+          (is_pattern_expression
+            expression: (identifier)
+            pattern: (recursive_pattern
+              (positional_pattern_clause
+                (subpattern
+                  (constant_pattern
+                    (member_access_expression
+                      expression: (identifier)
+                      name: (identifier)))))
+              (property_pattern_clause
+                (subpattern
+                  (identifier)
+                  (constant_pattern
+                    (integer_literal))))))))
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (arrow_expression_clause
+          (is_pattern_expression
+            expression: (identifier)
+            pattern: (or_pattern
+              left: (recursive_pattern
+                (positional_pattern_clause
+                  (subpattern
+                    (constant_pattern
+                      (member_access_expression
+                        expression: (identifier)
+                        name: (identifier)))))
+                (comment)
+                (property_pattern_clause
+                  (subpattern
+                    (identifier)
+                    (constant_pattern
+                      (integer_literal))))
+                name: (identifier))
+              right: (recursive_pattern
+                (positional_pattern_clause
+                  (subpattern
+                    (constant_pattern
+                      (null_literal))))
+                (property_pattern_clause
+                  (subpattern
+                    (identifier)
+                    (constant_pattern
+                      (integer_literal)))))))))
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (arrow_expression_clause
+          (is_pattern_expression
+            expression: (identifier)
+            pattern: (negated_pattern
+              (recursive_pattern
+                (positional_pattern_clause
+                  (subpattern
+                    (or_pattern
+                      left: (constant_pattern
+                        (identifier))
+                      right: (constant_pattern
+                        (identifier)))))
+                (property_pattern_clause
+                  (subpattern
+                    (identifier)
+                    (relational_pattern
+                      (integer_literal)))))))))
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (arrow_expression_clause
+          (is_pattern_expression
+            expression: (identifier)
+            pattern: (parenthesized_pattern
+              (constant_pattern
+                (member_access_expression
+                  expression: (identifier)
+                  name: (identifier)))))))
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (arrow_expression_clause
+          (switch_expression
+            (identifier)
+            (switch_expression_arm
+              (recursive_pattern
+                (positional_pattern_clause
+                  (subpattern
+                    (constant_pattern
+                      (integer_literal))))
+                (property_pattern_clause
+                  (subpattern
+                    (identifier)
+                    (constant_pattern
+                      (integer_literal)))))
+              (when_clause
+                (identifier))
+              (integer_literal))
+            (switch_expression_arm
+              (recursive_pattern
+                (positional_pattern_clause
+                  (subpattern
+                    (constant_pattern
+                      (integer_literal))))
+                (preproc_pragma
+                  (identifier))
+                (property_pattern_clause
+                  (subpattern
+                    (identifier)
+                    (constant_pattern
+                      (integer_literal))))
+                name: (identifier))
+              (when_clause
+                (identifier))
+              (integer_literal))
+            (switch_expression_arm
+              (constant_pattern
+                (parenthesized_expression
+                  (integer_literal)))
+              (when_clause
+                (identifier))
+              (integer_literal))))))))

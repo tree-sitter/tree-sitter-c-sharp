@@ -1058,9 +1058,7 @@ export default grammar({
       $.pointer_type,
       $.function_pointer_type,
       $.predefined_type,
-      // `x is (int, int)` is a positional pattern. The base type of an array does not come
-      // through here, so `x is (int, int)[]` keeps its tuple type.
-      prec.dynamic(-5, $.tuple_type),
+      $.tuple_type,
       $.ref_type,
       $.scoped_type,
     ),
@@ -1640,7 +1638,9 @@ export default grammar({
         $.positional_pattern_clause,
         $._variable_designation,
       )),
-      $.positional_pattern_clause,
+      // Prefer the positional pattern in `x is (int, int)` without penalizing tuple types
+      // in casts or generic type arguments.
+      prec.dynamic(2, $.positional_pattern_clause),
       seq(
         optional(choice(
           $.positional_pattern_clause,

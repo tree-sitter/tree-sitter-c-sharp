@@ -185,12 +185,11 @@
 
 ; Calls
 
-((invocation_expression function:
-  [
-    (identifier) @name
-    (generic_name (identifier) @name)
-  ]) @reference.send
+; Only the bare name can be the nameof operator. `nameof<T>()` calls a method.
+((invocation_expression function: (identifier) @name) @reference.send
   (#not-eq? @name "nameof"))
+
+(invocation_expression function: (generic_name (identifier) @name)) @reference.send
 
 (invocation_expression function:
   (member_access_expression name:

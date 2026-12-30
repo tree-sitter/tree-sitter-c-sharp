@@ -121,6 +121,8 @@ namespace A.B
             // <- reference.send
             CallGen<int>();
             // <- reference.send
+            nameof<int>();
+            // <- reference.send
             a.Member<int>();
             //^ reference.send
             a?.Cond<int>();

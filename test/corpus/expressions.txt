@@ -5648,6 +5648,126 @@ d = (s, [A(typeof(L<int[]>), new[] { 1 })] /* ] */ out r) => 1;
           body: (integer_literal))))))
 
 ================================================================================
+Interpolated strings in attributes on untyped lambda parameters
+================================================================================
+
+a = (s, [A($"{"]"}")] out r) => 1;
+b = ([A($@"{{{$"{"]"}"}}}")] ref p) => p;
+c = ([A($$"""before { {{"]"}} after""")] in x) => x;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (implicit_parameter)
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)
+              (attribute_argument_list
+                (attribute_argument
+                  (interpolated_string_expression
+                    (interpolation_start)
+                    (interpolation
+                      (interpolation_brace)
+                      (string_literal
+                        (string_literal_content))
+                      (interpolation_brace)))))))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)
+              (attribute_argument_list
+                (attribute_argument
+                  (interpolated_string_expression
+                    (interpolation_start)
+                    (string_content)
+                    (interpolation
+                      (interpolation_brace)
+                      (interpolated_string_expression
+                        (interpolation_start)
+                        (interpolation
+                          (interpolation_brace)
+                          (string_literal
+                            (string_literal_content))
+                          (interpolation_brace)))
+                      (interpolation_brace))
+                    (string_content))))))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (identifier)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)
+              (attribute_argument_list
+                (attribute_argument
+                  (interpolated_string_expression
+                    (interpolation_start)
+                    (interpolation_quote)
+                    (string_content)
+                    (interpolation
+                      (interpolation_brace)
+                      (string_literal
+                        (string_literal_content))
+                      (interpolation_brace))
+                    (string_content)
+                    (interpolation_quote))))))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (identifier))))))
+
+================================================================================
+Escaped attribute names on untyped lambda parameters
+================================================================================
+
+f = ([\u0041] out p) => 1;
+g = (s, [N.\U00000041] ref p) => p;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (implicit_parameter)
+          parameters: (attribute_list
+            (attribute
+              name: (qualified_name
+                qualifier: (identifier)
+                name: (identifier))))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (identifier))))))
+
+================================================================================
 Division in attributes on untyped lambda parameters
 ================================================================================
 

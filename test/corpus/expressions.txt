@@ -5648,6 +5648,54 @@ d = (s, [A(typeof(L<int[]>), new[] { 1 })] /* ] */ out r) => 1;
           body: (integer_literal))))))
 
 ================================================================================
+Division in attributes on untyped lambda parameters
+================================================================================
+
+f = (s, [A(4 / 2)] out r) => 1;
+g = ([A(8 / /* ] */ (4 / 2))] ref x) => x;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (implicit_parameter)
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)
+              (attribute_argument_list
+                (attribute_argument
+                  (binary_expression
+                    left: (integer_literal)
+                    right: (integer_literal))))))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)
+              (attribute_argument_list
+                (attribute_argument
+                  (binary_expression
+                    left: (integer_literal)
+                    (comment)
+                    right: (parenthesized_expression
+                      (binary_expression
+                        left: (integer_literal)
+                        right: (integer_literal))))))))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (identifier))))))
+
+================================================================================
 Comments and directives around an attribute of a simple lambda parameter
 ================================================================================
 

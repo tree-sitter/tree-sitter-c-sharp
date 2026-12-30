@@ -15,6 +15,11 @@ using static System.Math;
 //                  ^ type
 using static Helpers;
 //           ^ type
+using static global::Tools;
+//                   ^ type
+using static Lib::Utilities;
+//           ^ module
+//                ^ type
 using Json = System.Text.Json;
 //           ^ module
 //                  ^ module

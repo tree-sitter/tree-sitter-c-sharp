@@ -189,6 +189,15 @@
 ((invocation_expression function: (identifier) @name) @reference.send
   (#not-eq? @name "nameof"))
 
+; With no arguments or more than one, even a bare nameof must be a call.
+((invocation_expression
+  function: (identifier) @name
+  arguments: [
+    (argument_list "(" . (comment)* . ")")
+    (argument_list ",")
+  ]) @reference.send
+  (#eq? @name "nameof"))
+
 (invocation_expression function: (generic_name (identifier) @name)) @reference.send
 
 (invocation_expression function:

@@ -185,9 +185,9 @@ static void skip_to_endif(TSLexer *lexer, bool mark) {
 
 // Reads ahead past what the grammar takes as extras: whitespace, comments and directive lines,
 // with all but the first branch of an `#if`. `line_start` is true if only whitespace comes before
-// the position on its line, where a `#` starts a directive. Returns false at a `/` or `#` that
-// starts none of these, and at an unclosed comment.
-static bool skip_extras(TSLexer *lexer, bool line_start) {
+// the position on its line, where a `#` starts a directive. Only attribute arguments allow a
+// division operator where we look for a comment.
+static bool skip_extras_or_division(TSLexer *lexer, bool line_start, bool allow_division) {
     for (;;) {
         while (is_extras_space(lexer->lookahead)) {
             if (is_line_break(lexer->lookahead)) line_start = true;
@@ -217,10 +217,17 @@ static bool skip_extras(TSLexer *lexer, bool line_start) {
                 advance(lexer);
             }
             advance(lexer);
+        } else if (allow_division) {
+            // We already consumed the slash when checking for a comment.
+            line_start = false;
         } else {
             return false;
         }
     }
+}
+
+static bool skip_extras(TSLexer *lexer, bool line_start) {
+    return skip_extras_or_division(lexer, line_start, false);
 }
 
 // ---- Text that hides a branch-ending directive line ----
@@ -450,7 +457,7 @@ static bool skip_quoted(TSLexer *lexer, bool verbatim) {
 static bool skip_attribute_list(TSLexer *lexer) {
     unsigned depth = 0;
     for (;;) {
-        if (!skip_extras(lexer, false) || lexer->eof(lexer)) return false;
+        if (!skip_extras_or_division(lexer, false, depth > 1) || lexer->eof(lexer)) return false;
         int32_t c = lexer->lookahead;
         switch (c) {
             case '[':

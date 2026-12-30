@@ -51,8 +51,11 @@
           [(identifier) @module (alias_qualified_name (identifier) @module)])])])])])]))
 
 ; `using static System.Math;` ends in a type
-(using_directive "static" (identifier) @type)
-(using_directive "static" (qualified_name name: (identifier) @type))
+(using_directive "static" [
+  (identifier) @type
+  (alias_qualified_name name: (identifier) @type)
+  (qualified_name name: (identifier) @type)
+])
 
 ;; Fields and properties
 

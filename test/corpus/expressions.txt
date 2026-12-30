@@ -5648,6 +5648,54 @@ d = (s, [A(typeof(L<int[]>), new[] { 1 })] /* ] */ out r) => 1;
           body: (integer_literal))))))
 
 ================================================================================
+Division in attributes on untyped lambda parameters
+================================================================================
+
+f = (s, [A(4 / 2)] out r) => 1;
+g = ([A(8 / /* ] */ (4 / 2))] ref x) => x;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (implicit_parameter)
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)
+              (attribute_argument_list
+                (attribute_argument
+                  (binary_expression
+                    left: (integer_literal)
+                    right: (integer_literal))))))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)
+              (attribute_argument_list
+                (attribute_argument
+                  (binary_expression
+                    left: (integer_literal)
+                    (comment)
+                    right: (parenthesized_expression
+                      (binary_expression
+                        left: (integer_literal)
+                        right: (integer_literal))))))))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (identifier))))))
+
+================================================================================
 Comments and directives around an attribute of a simple lambda parameter
 ================================================================================
 
@@ -9850,3 +9898,130 @@ class X {
               (when_clause
                 (identifier))
               (integer_literal))))))))
+
+================================================================================
+Tuple casts with identifier element types
+================================================================================
+
+var pair = ((Guid, DateTime))(id, timestamp);
+var other = ((A, B))(value);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (cast_expression
+            type: (tuple_type
+              (tuple_element
+                type: (identifier))
+              (tuple_element
+                type: (identifier)))
+            value: (tuple_expression
+              (argument
+                (identifier))
+              (argument
+                (identifier))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (cast_expression
+            type: (tuple_type
+              (tuple_element
+                type: (identifier))
+              (tuple_element
+                type: (identifier)))
+            value: (parenthesized_expression
+              (identifier))))))))
+
+================================================================================
+Deconstruction with a tuple inside a generic type
+================================================================================
+
+(Dictionary<(Guid, DateTime), Guid> map, int i) = Get();
+foreach ((Dictionary<A, (B, C)> values, var n) in items) { }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (tuple_expression
+          (argument
+            (declaration_expression
+              type: (generic_name
+                (identifier)
+                (type_argument_list
+                  (tuple_type
+                    (tuple_element
+                      type: (identifier))
+                    (tuple_element
+                      type: (identifier)))
+                  (identifier)))
+              name: (identifier)))
+          (argument
+            (declaration_expression
+              type: (predefined_type)
+              name: (identifier))))
+        right: (invocation_expression
+          function: (identifier)
+          arguments: (argument_list)))))
+  (global_statement
+    (foreach_statement
+      left: (tuple_expression
+        (argument
+          (declaration_expression
+            type: (generic_name
+              (identifier)
+              (type_argument_list
+                (identifier)
+                (tuple_type
+                  (tuple_element
+                    type: (identifier))
+                  (tuple_element
+                    type: (identifier)))))
+            name: (identifier)))
+        (argument
+          (declaration_expression
+            type: (implicit_type)
+            name: (identifier))))
+      right: (identifier)
+      body: (block))))
+
+================================================================================
+Positional pattern declaring a generic variable with a tuple type argument
+================================================================================
+
+x = y is A(B<(C, D)> e);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            type: (identifier)
+            (positional_pattern_clause
+              (subpattern
+                (declaration_pattern
+                  type: (generic_name
+                    (identifier)
+                    (type_argument_list
+                      (tuple_type
+                        (tuple_element
+                          type: (identifier))
+                        (tuple_element
+                          type: (identifier)))))
+                  name: (identifier))))))))))

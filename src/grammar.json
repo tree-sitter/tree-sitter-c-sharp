@@ -4422,12 +4422,8 @@
           "name": "predefined_type"
         },
         {
-          "type": "PREC_DYNAMIC",
-          "value": -5,
-          "content": {
-            "type": "SYMBOL",
-            "name": "tuple_type"
-          }
+          "type": "SYMBOL",
+          "name": "tuple_type"
         },
         {
           "type": "SYMBOL",
@@ -7297,8 +7293,12 @@
             }
           },
           {
-            "type": "SYMBOL",
-            "name": "positional_pattern_clause"
+            "type": "PREC_DYNAMIC",
+            "value": 2,
+            "content": {
+              "type": "SYMBOL",
+              "name": "positional_pattern_clause"
+            }
           },
           {
             "type": "SEQ",

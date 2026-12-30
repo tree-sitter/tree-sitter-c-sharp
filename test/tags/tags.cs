@@ -35,6 +35,14 @@ namespace N
     //                ^ reference.class
     //                      ^ reference.class
 
+    record M() : global::O(), IFoo;
+    //     ^ definition.class
+    //                   ^ reference.class
+
+    record R() : global::T<int>();
+    //     ^ definition.class
+    //                   ^ reference.class
+
     enum G { H }
     //   ^ definition.class
 

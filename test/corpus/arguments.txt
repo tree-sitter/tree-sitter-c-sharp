@@ -333,3 +333,73 @@ var l = new List<(string Name, Key[] Keys)>();
                       rank: (array_rank_specifier))
                     name: (identifier)))))
             arguments: (argument_list)))))))
+
+================================================================================
+Multiplication as an argument
+================================================================================
+
+F(a * b);
+F(a * b, c);
+F(a, b * c);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (binary_expression
+              left: (identifier)
+              right: (identifier)))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (binary_expression
+              left: (identifier)
+              right: (identifier)))
+          (argument
+            (identifier))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (identifier))
+          (argument
+            (binary_expression
+              left: (identifier)
+              right: (identifier))))))))
+
+================================================================================
+Named argument called async or await
+================================================================================
+
+F(async: true);
+F(await: 1);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            name: (identifier)
+            (boolean_literal))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            name: (identifier)
+            (integer_literal)))))))

@@ -93,8 +93,6 @@
   (variable_declaration (variable_declarator name: (identifier) @constant)))
 
 (constant_pattern (member_access_expression name: (identifier) @constant))
-(constant_pattern
-  (tuple_expression (argument (member_access_expression name: (identifier) @constant))))
 (goto_statement "case" (member_access_expression name: (identifier) @constant))
 
 ;; Literals

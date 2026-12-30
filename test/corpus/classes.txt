@@ -1289,3 +1289,98 @@ class D {
             (integer_literal))
           (preproc_endif)
           (ERROR))))))
+
+================================================================================
+Generic pointer types in members
+================================================================================
+
+unsafe class C {
+  A<B>* f;
+  A<B>** g;
+  A<B>* P { get; }
+  A<B>* F() => p;
+  void M(A<B>* p, ref A<B, C>* q) { }
+  delegate A<B>* D(A<B>* p);
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (modifier)
+    name: (identifier)
+    body: (declaration_list
+      (field_declaration
+        (variable_declaration
+          type: (pointer_type
+            type: (generic_name
+              (identifier)
+              (type_argument_list
+                (identifier))))
+          (variable_declarator
+            name: (identifier))))
+      (field_declaration
+        (variable_declaration
+          type: (pointer_type
+            type: (pointer_type
+              type: (generic_name
+                (identifier)
+                (type_argument_list
+                  (identifier)))))
+          (variable_declarator
+            name: (identifier))))
+      (property_declaration
+        type: (pointer_type
+          type: (generic_name
+            (identifier)
+            (type_argument_list
+              (identifier))))
+        name: (identifier)
+        accessors: (accessor_list
+          (accessor_declaration)))
+      (method_declaration
+        returns: (pointer_type
+          type: (generic_name
+            (identifier)
+            (type_argument_list
+              (identifier))))
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (arrow_expression_clause
+          (identifier)))
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (pointer_type
+              type: (generic_name
+                (identifier)
+                (type_argument_list
+                  (identifier))))
+            name: (identifier))
+          (parameter
+            (modifier)
+            type: (pointer_type
+              type: (generic_name
+                (identifier)
+                (type_argument_list
+                  (identifier)
+                  (identifier))))
+            name: (identifier)))
+        body: (block))
+      (delegate_declaration
+        type: (pointer_type
+          type: (generic_name
+            (identifier)
+            (type_argument_list
+              (identifier))))
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (pointer_type
+              type: (generic_name
+                (identifier)
+                (type_argument_list
+                  (identifier))))
+            name: (identifier)))))))

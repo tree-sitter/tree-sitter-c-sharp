@@ -3779,6 +3779,10 @@
             "named": false
           },
           {
+            "type": "attribute_list",
+            "named": true
+          },
+          {
             "type": "implicit_parameter",
             "named": true
           },

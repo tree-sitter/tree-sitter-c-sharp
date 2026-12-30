@@ -411,6 +411,86 @@ void tree_sitter_c_sharp_external_scanner_deserialize(void *payload, const char 
     assert(size == length);
 }
 
+// At the opening quote of a string or character literal. Advances past its end. `verbatim` is
+// true after an `@`. Returns false if the literal is not closed.
+static bool skip_quoted(TSLexer *lexer, bool verbatim) {
+    int32_t quote = lexer->lookahead;
+    unsigned quotes = 0;
+    while (lexer->lookahead == quote) {
+        advance(lexer);
+        quotes++;
+        if (quote == '\'' || (verbatim && quotes == 1)) break;
+    }
+    if (quotes == 2) return true;  // `""`
+    bool raw = quotes > 2;
+    while (!lexer->eof(lexer)) {
+        int32_t c = lexer->lookahead;
+        if (c == quote) {
+            unsigned run = 0;
+            while (lexer->lookahead == quote && (raw || verbatim || run == 0)) {
+                advance(lexer);
+                run++;
+            }
+            // In a verbatim string, `""` is a quote character.
+            if (raw ? run >= quotes : run % 2 == 1) return true;
+            continue;
+        }
+        if (!raw && !verbatim) {
+            if (is_line_break(c)) return false;
+            if (c == '\\') advance(lexer);
+        }
+        advance(lexer);
+    }
+    return false;
+}
+
+// At a `[`. Advances past an attribute list. Outside the arguments only names can appear, so most
+// collection expressions are given up on at their first element. Returns false if this is not an
+// attribute list.
+static bool skip_attribute_list(TSLexer *lexer) {
+    unsigned depth = 0;
+    for (;;) {
+        if (!skip_extras(lexer, false) || lexer->eof(lexer)) return false;
+        int32_t c = lexer->lookahead;
+        switch (c) {
+            case '[':
+            case '(':
+            case '{':
+                if (depth == 1 && c == '{') return false;
+                depth++;
+                break;
+            case ']':
+            case ')':
+            case '}':
+                depth--;
+                if (depth == 0) {
+                    advance(lexer);
+                    return c == ']';
+                }
+                break;
+            case '"':
+            case '\'':
+                if (depth == 1 || !skip_quoted(lexer, false)) return false;
+                continue;
+            case '@':
+                advance(lexer);
+                if (lexer->lookahead == '"' && (depth == 1 || !skip_quoted(lexer, true))) return false;
+                continue;
+            case ',':
+            case '.':
+            case ':':
+            case '<':
+            case '>':
+            case '?':
+                break;
+            default:
+                if (depth == 1 && !is_id_continue(c)) return false;
+                break;
+        }
+        advance(lexer);
+    }
+}
+
 // Outcome of `scan_lambda_paren_open` — distinguishes "didn't start"
 // (lexer untouched, wrapper can fall through to other token handlers)
 // from "started and failed" (lexer cursor advanced past characters
@@ -436,8 +516,7 @@ typedef enum {
 //
 //   element (',' element)* ')' '=>'
 //
-//   element  := modifier+ identifier
-//             | identifier
+//   element  := attribute_list* modifier* identifier
 //
 //   modifier ∈ { scoped, ref, out, in, readonly }
 //
@@ -502,6 +581,10 @@ static LambdaScanResult scan_lambda_paren_open(TSLexer *lexer) {
             advance(lexer);
             expecting_element = true;
             continue;
+        }
+
+        while (lexer->lookahead == '[') {
+            if (!skip_attribute_list(lexer) || !skip_extras(lexer, false)) BAIL;
         }
 
         // Consume identifier-tokens in this element. Each one is either a

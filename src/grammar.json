@@ -10815,54 +10815,47 @@
           "type": "SEQ",
           "members": [
             {
-              "type": "CHOICE",
+              "type": "SEQ",
               "members": [
                 {
-                  "type": "SEQ",
-                  "members": [
-                    {
-                      "type": "REPEAT1",
-                      "content": {
-                        "type": "ALIAS",
-                        "content": {
-                          "type": "CHOICE",
-                          "members": [
-                            {
-                              "type": "STRING",
-                              "value": "scoped"
-                            },
-                            {
-                              "type": "STRING",
-                              "value": "ref"
-                            },
-                            {
-                              "type": "STRING",
-                              "value": "out"
-                            },
-                            {
-                              "type": "STRING",
-                              "value": "in"
-                            },
-                            {
-                              "type": "STRING",
-                              "value": "readonly"
-                            }
-                          ]
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "attribute_list"
+                  }
+                },
+                {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "STRING",
+                          "value": "scoped"
                         },
-                        "named": true,
-                        "value": "modifier"
-                      }
+                        {
+                          "type": "STRING",
+                          "value": "ref"
+                        },
+                        {
+                          "type": "STRING",
+                          "value": "out"
+                        },
+                        {
+                          "type": "STRING",
+                          "value": "in"
+                        },
+                        {
+                          "type": "STRING",
+                          "value": "readonly"
+                        }
+                      ]
                     },
-                    {
-                      "type": "ALIAS",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "identifier"
-                      },
-                      "named": true,
-                      "value": "implicit_parameter"
-                    }
-                  ]
+                    "named": true,
+                    "value": "modifier"
+                  }
                 },
                 {
                   "type": "ALIAS",
@@ -10885,54 +10878,47 @@
                     "value": ","
                   },
                   {
-                    "type": "CHOICE",
+                    "type": "SEQ",
                     "members": [
                       {
-                        "type": "SEQ",
-                        "members": [
-                          {
-                            "type": "REPEAT1",
-                            "content": {
-                              "type": "ALIAS",
-                              "content": {
-                                "type": "CHOICE",
-                                "members": [
-                                  {
-                                    "type": "STRING",
-                                    "value": "scoped"
-                                  },
-                                  {
-                                    "type": "STRING",
-                                    "value": "ref"
-                                  },
-                                  {
-                                    "type": "STRING",
-                                    "value": "out"
-                                  },
-                                  {
-                                    "type": "STRING",
-                                    "value": "in"
-                                  },
-                                  {
-                                    "type": "STRING",
-                                    "value": "readonly"
-                                  }
-                                ]
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "attribute_list"
+                        }
+                      },
+                      {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "ALIAS",
+                          "content": {
+                            "type": "CHOICE",
+                            "members": [
+                              {
+                                "type": "STRING",
+                                "value": "scoped"
                               },
-                              "named": true,
-                              "value": "modifier"
-                            }
+                              {
+                                "type": "STRING",
+                                "value": "ref"
+                              },
+                              {
+                                "type": "STRING",
+                                "value": "out"
+                              },
+                              {
+                                "type": "STRING",
+                                "value": "in"
+                              },
+                              {
+                                "type": "STRING",
+                                "value": "readonly"
+                              }
+                            ]
                           },
-                          {
-                            "type": "ALIAS",
-                            "content": {
-                              "type": "SYMBOL",
-                              "name": "identifier"
-                            },
-                            "named": true,
-                            "value": "implicit_parameter"
-                          }
-                        ]
+                          "named": true,
+                          "value": "modifier"
+                        }
                       },
                       {
                         "type": "ALIAS",

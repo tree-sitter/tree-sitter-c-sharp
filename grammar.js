@@ -1496,6 +1496,14 @@ export default grammar({
       $._variable_designation,
     ),
 
+    // `x is (A) { B: 1 }`: one positional item, then properties. Only the `{` tells these
+    // brackets apart from those of a parenthesized pattern.
+    _single_positional_pattern_clause: $ => seq(
+      '(',
+      alias($.pattern, $.subpattern),
+      ')',
+    ),
+
     // After `is`, a bare name is read as a type (see `is_expression`). Anything
     // binding tighter than `is` keeps the name inside the constant, so these
     // alternatives outrank `is_expression`: `x is A + 1`, `x is A.B()`, `x is A!`,
@@ -1634,7 +1642,10 @@ export default grammar({
       )),
       $.positional_pattern_clause,
       seq(
-        optional($.positional_pattern_clause),
+        optional(choice(
+          $.positional_pattern_clause,
+          alias($._single_positional_pattern_clause, $.positional_pattern_clause),
+        )),
         $.property_pattern_clause,
         optional($._variable_designation),
       ),

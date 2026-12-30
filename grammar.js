@@ -2319,18 +2319,17 @@ export default grammar({
 
     // C# 14 simple-lambda parameter list with modifiers. Each element is
     // either a bare identifier or one or more modifiers (scoped/ref/out/in/
-    // readonly) followed by an identifier. The opening token is the
+    // readonly) followed by an identifier. Either can have attributes, as in
+    // `(text, [A] out result) => ...`. The opening token is the
     // external _lambda_paren_open; the closing ')' is the regular literal.
     _implicit_parameter_list_with_modifiers: $ => seq(
       $._lambda_paren_open,
-      commaSep1(choice(
-        seq(
-          repeat1(alias(
-            choice('scoped', 'ref', 'out', 'in', 'readonly'),
-            $.modifier,
-          )),
-          alias($.identifier, $.implicit_parameter),
-        ),
+      commaSep1(seq(
+        repeat($.attribute_list),
+        repeat(alias(
+          choice('scoped', 'ref', 'out', 'in', 'readonly'),
+          $.modifier,
+        )),
         alias($.identifier, $.implicit_parameter),
       )),
       ')',

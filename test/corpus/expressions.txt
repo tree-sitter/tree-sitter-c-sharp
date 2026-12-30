@@ -5465,6 +5465,298 @@ unsafe class C {
                       right: (identifier))))))))))))
 
 ================================================================================
+Simple lambda parameters with attributes and modifiers
+================================================================================
+
+a = (s, [NotNullWhen(false)] out r) => F(s, out r);
+b = ([A] out r, s) => 1;
+c = ([A, B(1)][C] scoped ref r, [D] s) => 1;
+d = static (s, [return: A] ref readonly r) => 1;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (implicit_parameter)
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)
+              (attribute_argument_list
+                (attribute_argument
+                  (boolean_literal)))))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (invocation_expression
+            function: (identifier)
+            arguments: (argument_list
+              (argument
+                (identifier))
+              (argument
+                (identifier))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          parameters: (implicit_parameter)
+          body: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (attribute_list
+            (attribute
+              name: (identifier))
+            (attribute
+              name: (identifier)
+              (attribute_argument_list
+                (attribute_argument
+                  (integer_literal)))))
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)))
+          parameters: (modifier)
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)))
+          parameters: (implicit_parameter)
+          body: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          (modifier)
+          parameters: (implicit_parameter)
+          parameters: (attribute_list
+            (attribute_target_specifier)
+            (attribute
+              name: (identifier)))
+          parameters: (modifier)
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (integer_literal))))))
+
+================================================================================
+Brackets inside an attribute of a simple lambda parameter
+================================================================================
+
+a = (s, [A("]", ']', "\"]")] out r) => 1;
+b = (s, [A(@"a""]")] out r) => 1;
+c = (s, [A("""a"]""")] out r) => 1;
+d = (s, [A(typeof(L<int[]>), new[] { 1 })] /* ] */ out r) => 1;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (implicit_parameter)
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)
+              (attribute_argument_list
+                (attribute_argument
+                  (string_literal
+                    (string_literal_content)))
+                (attribute_argument
+                  (character_literal
+                    (character_literal_content)))
+                (attribute_argument
+                  (string_literal
+                    (escape_sequence)
+                    (string_literal_content))))))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (implicit_parameter)
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)
+              (attribute_argument_list
+                (attribute_argument
+                  (verbatim_string_literal
+                    (string_literal_content)
+                    (escape_sequence)
+                    (string_literal_content))))))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (implicit_parameter)
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)
+              (attribute_argument_list
+                (attribute_argument
+                  (raw_string_literal
+                    (raw_string_start)
+                    (raw_string_content)
+                    (raw_string_end))))))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (implicit_parameter)
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)
+              (attribute_argument_list
+                (attribute_argument
+                  (typeof_expression
+                    type: (generic_name
+                      (identifier)
+                      (type_argument_list
+                        (array_type
+                          type: (predefined_type)
+                          rank: (array_rank_specifier))))))
+                (attribute_argument
+                  (implicit_array_creation_expression
+                    (initializer_expression
+                      (integer_literal)))))))
+          (comment)
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (integer_literal))))))
+
+================================================================================
+Comments and directives around an attribute of a simple lambda parameter
+================================================================================
+
+x = (s, // ]
+#if X
+    [A /* ] */ (1)]
+#else
+    [B] ] "
+#endif
+    out r) => 1;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (implicit_parameter)
+          (comment)
+          (preproc_if
+            condition: (identifier))
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)
+              (comment)
+              (attribute_argument_list
+                (attribute_argument
+                  (integer_literal)))))
+          (preproc_else)
+          (preproc_endif)
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (integer_literal))))))
+
+================================================================================
+Collection expressions that look like lambda parameter attributes
+================================================================================
+
+F([a, b], c);
+F(([a]), b => 1);
+f = ([A] p) => 1;
+g = ([A] out T p, int s) => 1;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (collection_expression
+              (collection_element
+                (expression_element
+                  (identifier)))
+              (collection_element
+                (expression_element
+                  (identifier)))))
+          (argument
+            (identifier))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (parenthesized_expression
+              (collection_expression
+                (collection_element
+                  (expression_element
+                    (identifier))))))
+          (argument
+            (lambda_expression
+              parameters: (implicit_parameter)
+              body: (integer_literal)))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (parameter_list
+            (parameter
+              (attribute_list
+                (attribute
+                  name: (identifier)))
+              name: (identifier)))
+          body: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (parameter_list
+            (parameter
+              (attribute_list
+                (attribute
+                  name: (identifier)))
+              (modifier)
+              type: (identifier)
+              name: (identifier))
+            (parameter
+              type: (predefined_type)
+              name: (identifier)))
+          body: (integer_literal))))))
+
+================================================================================
 Lambda whose first parameter has an in or out modifier
 ================================================================================
 

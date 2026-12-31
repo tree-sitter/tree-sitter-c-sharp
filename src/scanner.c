@@ -418,9 +418,11 @@ void tree_sitter_c_sharp_external_scanner_deserialize(void *payload, const char 
     assert(size == length);
 }
 
+static bool skip_attribute_contents(TSLexer *lexer, unsigned holes);
+
 // At the opening quote of a string or character literal. Advances past its end. `verbatim` is
 // true after an `@`. Returns false if the literal is not closed.
-static bool skip_quoted(TSLexer *lexer, bool verbatim) {
+static bool skip_quoted(TSLexer *lexer, bool verbatim, unsigned dollars, unsigned holes) {
     int32_t quote = lexer->lookahead;
     unsigned quotes = 0;
     while (lexer->lookahead == quote) {
@@ -442,6 +444,19 @@ static bool skip_quoted(TSLexer *lexer, bool verbatim) {
             if (raw ? run >= quotes : run % 2 == 1) return true;
             continue;
         }
+        if (dollars && c == '{') {
+            unsigned braces = 0;
+            while (lexer->lookahead == '{') {
+                advance(lexer);
+                braces++;
+            }
+            // Ordinary strings escape a brace by doubling it. Raw strings need as
+            // many braces as dollars. Bound recursion on nested interpolated strings.
+            if (raw ? braces >= dollars : braces % 2 == 1) {
+                if (holes >= 32 || !skip_attribute_contents(lexer, holes + 1)) return false;
+            }
+            continue;
+        }
         if (!raw && !verbatim) {
             if (is_line_break(c)) return false;
             if (c == '\\') advance(lexer);
@@ -451,19 +466,19 @@ static bool skip_quoted(TSLexer *lexer, bool verbatim) {
     return false;
 }
 
-// At a `[`. Advances past an attribute list. Outside the arguments only names can appear, so most
-// collection expressions are given up on at their first element. Returns false if this is not an
-// attribute list.
-static bool skip_attribute_list(TSLexer *lexer) {
-    unsigned depth = 0;
+// After the opening bracket of an attribute list or the opening braces of an
+// interpolation inside it. Only the outer list restricts what can precede arguments.
+static bool skip_attribute_contents(TSLexer *lexer, unsigned holes) {
+    unsigned depth = 1;
     for (;;) {
-        if (!skip_extras_or_division(lexer, false, depth > 1) || lexer->eof(lexer)) return false;
+        bool in_name = holes == 0 && depth == 1;
+        if (!skip_extras_or_division(lexer, false, !in_name) || lexer->eof(lexer)) return false;
         int32_t c = lexer->lookahead;
         switch (c) {
             case '[':
             case '(':
             case '{':
-                if (depth == 1 && c == '{') return false;
+                if (in_name && c == '{') return false;
                 depth++;
                 break;
             case ']':
@@ -472,26 +487,60 @@ static bool skip_attribute_list(TSLexer *lexer) {
                 depth--;
                 if (depth == 0) {
                     advance(lexer);
-                    return c == ']';
+                    return c == (holes ? '}' : ']');
                 }
                 break;
             case '"':
             case '\'':
-                if (depth == 1 || !skip_quoted(lexer, false)) return false;
+                if (in_name || !skip_quoted(lexer, false, 0, holes)) return false;
                 continue;
             case '@':
-                advance(lexer);
-                if (lexer->lookahead == '"' && (depth == 1 || !skip_quoted(lexer, true))) return false;
+            case '$': {
+                bool verbatim = c == '@';
+                if (verbatim) advance(lexer);
+                unsigned dollars = 0;
+                while (lexer->lookahead == '$') {
+                    advance(lexer);
+                    dollars++;
+                }
+                if (dollars && lexer->lookahead == '@') {
+                    advance(lexer);
+                    verbatim = true;
+                }
+                if (lexer->lookahead == '"') {
+                    if (in_name || !skip_quoted(lexer, verbatim, dollars, holes)) return false;
+                } else if (dollars) {
+                    return false;
+                }
                 continue;
+            }
+            case '\\': {
+                // Match the two Unicode escapes allowed by _identifier_token.
+                advance(lexer);
+                unsigned digits = lexer->lookahead == 'u' ? 4 : lexer->lookahead == 'U' ? 8 : 0;
+                if (!digits) return false;
+                advance(lexer);
+                for (unsigned i = 0; i < digits; i++) {
+                    if (!iswxdigit(lexer->lookahead)) return false;
+                    advance(lexer);
+                }
+                continue;
+            }
+            case ':':
+                // A format clause is string text. An alias qualifier stays in the expression.
+                if (holes && depth == 1) {
+                    advance(lexer);
+                    if (lexer->lookahead != ':') return true;
+                }
+                break;
             case ',':
             case '.':
-            case ':':
             case '<':
             case '>':
             case '?':
                 break;
             default:
-                if (depth == 1 && !is_id_continue(c)) return false;
+                if (in_name && !is_id_continue(c)) return false;
                 break;
         }
         advance(lexer);
@@ -591,7 +640,8 @@ static LambdaScanResult scan_lambda_paren_open(TSLexer *lexer) {
         }
 
         while (lexer->lookahead == '[') {
-            if (!skip_attribute_list(lexer) || !skip_extras(lexer, false)) BAIL;
+            advance(lexer);
+            if (!skip_attribute_contents(lexer, 0) || !skip_extras(lexer, false)) BAIL;
         }
 
         // Consume identifier-tokens in this element. Each one is either a

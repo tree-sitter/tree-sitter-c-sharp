@@ -5648,6 +5648,126 @@ d = (s, [A(typeof(L<int[]>), new[] { 1 })] /* ] */ out r) => 1;
           body: (integer_literal))))))
 
 ================================================================================
+Interpolated strings in attributes on untyped lambda parameters
+================================================================================
+
+a = (s, [A($"{"]"}")] out r) => 1;
+b = ([A($@"{{{$"{"]"}"}}}")] ref p) => p;
+c = ([A($$"""before { {{"]"}} after""")] in x) => x;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (implicit_parameter)
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)
+              (attribute_argument_list
+                (attribute_argument
+                  (interpolated_string_expression
+                    (interpolation_start)
+                    (interpolation
+                      (interpolation_brace)
+                      (string_literal
+                        (string_literal_content))
+                      (interpolation_brace)))))))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)
+              (attribute_argument_list
+                (attribute_argument
+                  (interpolated_string_expression
+                    (interpolation_start)
+                    (string_content)
+                    (interpolation
+                      (interpolation_brace)
+                      (interpolated_string_expression
+                        (interpolation_start)
+                        (interpolation
+                          (interpolation_brace)
+                          (string_literal
+                            (string_literal_content))
+                          (interpolation_brace)))
+                      (interpolation_brace))
+                    (string_content))))))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (identifier)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)
+              (attribute_argument_list
+                (attribute_argument
+                  (interpolated_string_expression
+                    (interpolation_start)
+                    (interpolation_quote)
+                    (string_content)
+                    (interpolation
+                      (interpolation_brace)
+                      (string_literal
+                        (string_literal_content))
+                      (interpolation_brace))
+                    (string_content)
+                    (interpolation_quote))))))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (identifier))))))
+
+================================================================================
+Escaped attribute names on untyped lambda parameters
+================================================================================
+
+f = ([\u0041] out p) => 1;
+g = (s, [N.\U00000041] ref p) => p;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (attribute_list
+            (attribute
+              name: (identifier)))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (lambda_expression
+          parameters: (implicit_parameter)
+          parameters: (attribute_list
+            (attribute
+              name: (qualified_name
+                qualifier: (identifier)
+                name: (identifier))))
+          parameters: (modifier)
+          parameters: (implicit_parameter)
+          body: (identifier))))))
+
+================================================================================
 Division in attributes on untyped lambda parameters
 ================================================================================
 
@@ -10025,3 +10145,215 @@ x = y is A(B<(C, D)> e);
                         (tuple_element
                           type: (identifier)))))
                   name: (identifier))))))))))
+
+================================================================================
+Conditional expression in a positional pattern
+================================================================================
+
+x = y is (a ? 1 : 2, 3);
+x = y is ((a ? 1 : 2, 3), 4);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            (positional_pattern_clause
+              (subpattern
+                (constant_pattern
+                  (conditional_expression
+                    condition: (identifier)
+                    consequence: (integer_literal)
+                    alternative: (integer_literal))))
+              (subpattern
+                (constant_pattern
+                  (integer_literal)))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            (positional_pattern_clause
+              (subpattern
+                (recursive_pattern
+                  (positional_pattern_clause
+                    (subpattern
+                      (constant_pattern
+                        (conditional_expression
+                          condition: (identifier)
+                          consequence: (integer_literal)
+                          alternative: (integer_literal))))
+                    (subpattern
+                      (constant_pattern
+                        (integer_literal))))))
+              (subpattern
+                (constant_pattern
+                  (integer_literal))))))))))
+
+================================================================================
+Subpatterns named async and await
+================================================================================
+
+x = y is (async: 1);
+x = y is A(async: 1);
+x = y is A(p: 1);
+x = A(async: 1);
+x = y is (async: a ? 1 : 2, await: 3);
+x = y is { async: 1, await: 2 };
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            (positional_pattern_clause
+              (subpattern
+                (identifier)
+                (constant_pattern
+                  (integer_literal)))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            type: (identifier)
+            (positional_pattern_clause
+              (subpattern
+                (identifier)
+                (constant_pattern
+                  (integer_literal)))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            type: (identifier)
+            (positional_pattern_clause
+              (subpattern
+                (identifier)
+                (constant_pattern
+                  (integer_literal)))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (invocation_expression
+          function: (identifier)
+          arguments: (argument_list
+            (argument
+              name: (identifier)
+              (integer_literal)))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            (positional_pattern_clause
+              (subpattern
+                (identifier)
+                (constant_pattern
+                  (conditional_expression
+                    condition: (identifier)
+                    consequence: (integer_literal)
+                    alternative: (integer_literal))))
+              (subpattern
+                (identifier)
+                (constant_pattern
+                  (integer_literal)))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (recursive_pattern
+            (property_pattern_clause
+              (subpattern
+                (identifier)
+                (constant_pattern
+                  (integer_literal)))
+              (subpattern
+                (identifier)
+                (constant_pattern
+                  (integer_literal))))))))))
+
+================================================================================
+Conditional expressions inside and outside positional patterns
+================================================================================
+
+x = y is A ? 1 : 2;
+x = y is (a ? 1 : 2);
+switch (y) {
+  case a ? 1 : 2: break;
+  case (a ? 1 : 2, b ? 3 : 4): break;
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (conditional_expression
+          condition: (is_expression
+            left: (identifier)
+            right: (identifier))
+          consequence: (integer_literal)
+          alternative: (integer_literal)))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (is_pattern_expression
+          expression: (identifier)
+          pattern: (constant_pattern
+            (parenthesized_expression
+              (conditional_expression
+                condition: (identifier)
+                consequence: (integer_literal)
+                alternative: (integer_literal))))))))
+  (global_statement
+    (switch_statement
+      value: (identifier)
+      body: (switch_body
+        (switch_section
+          (conditional_expression
+            condition: (identifier)
+            consequence: (integer_literal)
+            alternative: (integer_literal))
+          (break_statement))
+        (switch_section
+          (recursive_pattern
+            (positional_pattern_clause
+              (subpattern
+                (constant_pattern
+                  (conditional_expression
+                    condition: (identifier)
+                    consequence: (integer_literal)
+                    alternative: (integer_literal))))
+              (subpattern
+                (constant_pattern
+                  (conditional_expression
+                    condition: (identifier)
+                    consequence: (integer_literal)
+                    alternative: (integer_literal))))))
+          (break_statement))))))

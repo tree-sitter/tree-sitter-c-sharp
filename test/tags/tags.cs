@@ -121,6 +121,10 @@ namespace A.B
             // <- reference.send
             CallGen<int>();
             // <- reference.send
+            nameof();
+            // <- reference.send
+            nameof(a, b);
+            // <- reference.send
             nameof<int>();
             // <- reference.send
             a.Member<int>();

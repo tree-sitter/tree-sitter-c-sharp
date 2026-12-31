@@ -12,6 +12,7 @@ on:
       - bindings/**
       - binding.gyp
       - .github/workflows/ci.yml
+      - .github/roslyn-invalid-files.txt
   pull_request:
     paths:
       - grammar.js
@@ -22,6 +23,7 @@ on:
       - bindings/**
       - binding.gyp
       - .github/workflows/ci.yml
+      - .github/roslyn-invalid-files.txt
 
 concurrency:
   group: ${{github.workflow}}-${{github.ref}}
@@ -40,12 +42,28 @@ jobs:
         uses: actions/checkout@v7
       - name: Set up tree-sitter
         uses: tree-sitter/setup-action/cli@v2
+      # The parser is the same on every system, so Linux parses Roslyn and the others parse
+      # the smaller projects. Roslyn is pinned because it often gains files with invalid C#.
+      - name: Set up Roslyn
+        if: runner.os == 'Linux'
+        env:
+          ROSLYN_COMMIT: 3d56c95bad984d562e02812340f7f0b9c7d11723
+        run: |-
+          git init -q examples/roslyn
+          cd examples/roslyn
+          git remote add origin https://github.com/dotnet/roslyn
+          git sparse-checkout set --no-cone '*.cs'
+          git fetch -q --depth=1 --filter=blob:none origin "$ROSLYN_COMMIT"
+          git checkout -q FETCH_HEAD
       - name: Set up examples
+        if: runner.os != 'Linux'
         run: |-
           git clone https://github.com/JamesNK/Newtonsoft.Json examples/Newtonsoft.Json --single-branch --depth=1 --filter=blob:none
           git clone https://github.com/nunit/nunit examples/nunit --single-branch --depth=1 --filter=blob:none
           git clone https://github.com/OrchardCMS/orchard examples/orchard --single-branch --depth=1 --filter=blob:none
           git clone https://github.com/microsoft/PowerToys examples/PowerToys --single-branch --depth=1 --filter=blob:none
+          git clone https://github.com/microsoft/garnet examples/garnet --single-branch --depth=1 --filter=blob:none
+          git clone https://github.com/bepu/bepuphysics2 examples/bepuphysics2 --single-branch --depth=1 --filter=blob:none
       - name: Run tests
         uses: tree-sitter/parser-test-action@v3
       - name: Test query captures
@@ -60,3 +78,4 @@ jobs:
           files: |
             examples/**/*.cs
             !examples/PowerToys/src/modules/cmdpal/Tests/Microsoft.CmdPal.Ext.Bookmarks.UnitTests/BookmarkResolverTests.Common.cs
+          invalid-files-list: .github/roslyn-invalid-files.txt

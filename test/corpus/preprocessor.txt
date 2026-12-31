@@ -2097,3 +2097,133 @@ class Tail {}
   (class_declaration
     name: (identifier)
     body: (declaration_list)))
+
+================================================================================
+Strings ending in an at sign in a conditional section
+================================================================================
+
+#if A
+B("@");
+B(" @");
+B("a@" + c + "@");
+x = @"d" + "@";
+#endif
+e();
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_if
+    condition: (identifier))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (string_literal
+              (string_literal_content)))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (string_literal
+              (string_literal_content)))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (binary_expression
+              left: (binary_expression
+                left: (string_literal
+                  (string_literal_content))
+                right: (identifier))
+              right: (string_literal
+                (string_literal_content))))))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (binary_expression
+          left: (verbatim_string_literal
+            (string_literal_content))
+          right: (string_literal
+            (string_literal_content))))))
+  (preproc_endif)
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list)))))
+
+================================================================================
+Interpolation format clause that hides a branch-ending directive is an error
+:error
+================================================================================
+
+#if A
+x = $@"{y:first
+#else
+int z; // }";
+#endif
+
+--------------------------------------------------------------------------------
+
+================================================================================
+Interpolation format clause with a balanced conditional inside a conditional section
+================================================================================
+
+#if A
+x = $@"{y:first
+#if B
+second
+#endif
+}";
+#endif
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_if
+    condition: (identifier))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (interpolated_string_expression
+          (interpolation_start)
+          (interpolation
+            (interpolation_brace)
+            (identifier)
+            (interpolation_format_clause)
+            (interpolation_brace))))))
+  (preproc_endif))
+
+================================================================================
+Comment before a semicolon that hides a branch-ending directive is an error
+:error
+================================================================================
+
+#if A
+class B { } /*
+#else
+*/ ;
+#endif
+
+--------------------------------------------------------------------------------
+
+================================================================================
+Interpolation format clause that hides an endif is an error
+:error
+================================================================================
+
+#if A
+x = $@"{y:first
+#endif
+int z; // }";
+
+--------------------------------------------------------------------------------

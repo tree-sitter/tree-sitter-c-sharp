@@ -1,0 +1,84 @@
+# Files in the Roslyn checkout that CI expects to fail. The paths match the commit pinned in
+# workflows/ci.yml, so review this list when that commit changes. CI warns when a listed file
+# starts to parse: remove it from here.
+
+# --- Not valid C#: Roslyn reports syntax errors in these too ---
+
+examples/roslyn/src/Compilers/Test/Resources/Core/Encoding/sjis.cs
+examples/roslyn/src/EditorFeatures/VisualBasicTest/Rename/VisualBasicRenamerTests.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/CodeGenerationIntegrationTest/Await.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/CodeGenerationIntegrationTest/ComplexTagHelpers.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/CodeGenerationIntegrationTest/EmptyAttributeTagHelpers.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/CodeGenerationIntegrationTest/HiddenSpansInCode.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/CodeGenerationIntegrationTest/Markup_InCodeBlocks.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/CodeGenerationIntegrationTest/OpenedIf.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/CodeGenerationIntegrationTest/ParserError.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/CodeGenerationIntegrationTest/Sections.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/CodeGenerationIntegrationTest/SingleLineControlFlowStatements.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/CodeGenerationIntegrationTest/TransitionsInTagHelperAttributes.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/CodeGenerationIntegrationTest/UnfinishedExpressionInCode.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentCodeGenerationTest/CanProduceLinePragmasForComponentWithRenderFragment_01/TestComponent.decl.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentCodeGenerationTest/Component_ComplexContentInAttribute_03/TestComponent.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentCodeGenerationTest/InvalidCode_EmptyTransition/TestComponent.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentCodeGenerationTest/VoidTagName/TestComponent.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentCodeGenerationTest/VoidTagName_NoMatchingComponent/TestComponent.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentPreprocessorDirectiveTest/MisplacedEndingDirective_01/TestComponent.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentPreprocessorDirectiveTest/MisplacedEndingDirective_02/TestComponent.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentPreprocessorDirectiveTest/MisplacedEndingDirective_03/TestComponent.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentPreprocessorDirectiveTest/MisplacedEndingDirective_04/TestComponent.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentPreprocessorDirectiveTest/MisplacedEndingDirective_05/TestComponent.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentPreprocessorDirectiveTest/PassParseOptionsThrough_02/TestComponent.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentPreprocessorDirectiveTest/StartOfLine_04/TestComponent.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/test/Microsoft.NET.Sdk.Razor.SourceGenerators.UnitTests/TestFiles/RazorSourceGeneratorTagHelperTests/VoidTagName/Views/Home/Index_cshtml.g.cs
+examples/roslyn/src/Razor/src/Compiler/test/Microsoft.NET.Sdk.Razor.SourceGenerators.UnitTests/TestFiles/RazorSourceGeneratorTagHelperTests/VoidTagName_NoMatchingTagHelper/Views/Home/Index_cshtml.g.cs
+examples/roslyn/src/RoslynSdk/Samples/CSharp/CSharpToVisualBasicConverter/CSharpToVisualBasicConverter.Test/TestFiles/AllConstructs.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ItemTemplates/CSharp/Analyzer/Analyzer.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ItemTemplates/CSharp/CodeFix/CodeFix.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ItemTemplates/CSharp/Refactoring/Refactoring.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/CodeRefactoring/Ref/CodeRefactoringProvider.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/ConsoleApplication/Program.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/Analyzer/DiagnosticAnalyzer.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/Analyzer/Resources.Designer.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/CodeFix/CodeFixProvider.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/CodeFix/CodeFixResources.Designer.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/Test/UnitTests.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/Test/Verifiers/CSAnalyzer+Test.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/Test/Verifiers/CSAnalyzer.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/Test/Verifiers/CSCodeFix+Test.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/Test/Verifiers/CSCodeFix.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/Test/Verifiers/CSHelper.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/Test/Verifiers/CSRefactoring+Test.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/Test/Verifiers/CSRefactoring.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/Test/Verifiers/VBAnalyzer+Test.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/Test/Verifiers/VBAnalyzer.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/Test/Verifiers/VBCodeFix+Test.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/Test/Verifiers/VBCodeFix.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/Test/Verifiers/VBRefactoring+Test.cs
+examples/roslyn/src/RoslynSdk/VisualStudio.Roslyn.SDK/Roslyn.SDK/ProjectTemplates/CSharp/Diagnostic/Test/Verifiers/VBRefactoring.cs
+
+# --- Valid C# that we do not parse ---
+
+# Text in a disabled `#if` branch that is not complete C#
+examples/roslyn/src/Compilers/CSharp/Test/Emit/CodeGen/CodeGenDynamicTests.cs
+examples/roslyn/src/Compilers/CSharp/Test/Syntax/IncrementalParsing/IncrementalParsingTests.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentPreprocessorDirectiveTest/DisabledText_01/TestComponent.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentPreprocessorDirectiveTest/MisplacedEndingDirective_06/TestComponent.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentPreprocessorDirectiveTest/MisplacedEndingDirective_07/TestComponent.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentPreprocessorDirectiveTest/MisplacedEndingDirective_08/TestComponent.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentPreprocessorDirectiveTest/MisplacedEndingDirective_09/TestComponent.codegen.cs
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/ComponentPreprocessorDirectiveTest/MisplacedEndingDirective_10/TestComponent.codegen.cs
+examples/roslyn/src/RoslynSdk/Samples/CSharp/CSharpToVisualBasicConverter/CSharpToVisualBasicConverter.Lib/Converting/Converter.StatementVisitor.ForStatement.cs
+examples/roslyn/src/Workspaces/Core/Portable/Shared/Utilities/BloomFilter.cs
+examples/roslyn/src/Workspaces/SharedUtilitiesAndExtensions/Compiler/Core/Extensions/SourceTextExtensions_SharedWithCodeStyle.cs
+examples/roslyn/src/Workspaces/SharedUtilitiesAndExtensions/Workspace/CSharp/Extensions/ContextQuery/SyntaxTreeExtensions.cs
+
+# `with` or `await` used as a name
+examples/roslyn/src/Compilers/CSharp/Portable/Binder/Semantics/OverloadResolution/OverloadResolution.cs
+examples/roslyn/src/Compilers/CSharp/Portable/Compilation/CSharpSemanticModel.cs
+examples/roslyn/src/Compilers/Test/Core/Compilation/ControlFlowGraphVerifier.cs
+
+# A comma at the end of `#pragma warning restore`
+examples/roslyn/src/EditorFeatures/Core/InlineRename/UI/SmartRename/SmartRenameViewModel.cs
+
+# An assembly attribute after other attributes
+examples/roslyn/src/Razor/src/Compiler/Microsoft.AspNetCore.Razor.Language/test/TestFiles/IntegrationTests/CodeGenerationIntegrationTest/AttributeDirective.codegen.cs

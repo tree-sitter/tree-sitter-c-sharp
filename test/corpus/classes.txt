@@ -1111,12 +1111,14 @@ int x
       (destructor_declaration
         name: (identifier)
         parameters: (parameter_list
-          (preproc_if
-            condition: (boolean_literal))
+          (preproc_directive
+            (preproc_if
+              condition: (boolean_literal)))
           (parameter
             type: (predefined_type)
             name: (identifier))
-          (preproc_endif))
+          (preproc_directive
+            (preproc_endif)))
         body: (block)))))
 
 ================================================================================
@@ -1139,12 +1141,14 @@ int x
         (modifier)
         name: (identifier)
         parameters: (parameter_list
-          (preproc_if
-            condition: (boolean_literal))
+          (preproc_directive
+            (preproc_if
+              condition: (boolean_literal)))
           (parameter
             type: (predefined_type)
             name: (identifier))
-          (preproc_endif))
+          (preproc_directive
+            (preproc_endif)))
         body: (block)))))
 
 ================================================================================
@@ -1171,10 +1175,12 @@ int x) {} }
         (modifier)
         name: (identifier)
         parameters: (parameter_list
-          (preproc_if
-            condition: (boolean_literal))
+          (preproc_directive
+            (preproc_if
+              condition: (boolean_literal)))
           (ERROR)
-          (preproc_endif)
+          (preproc_directive
+            (preproc_endif))
           (parameter
             type: (predefined_type)
             name: (identifier))
@@ -1187,12 +1193,14 @@ int x) {} }
         (modifier)
         name: (identifier)
         parameters: (parameter_list
-          (preproc_if
-            condition: (boolean_literal))
+          (preproc_directive
+            (preproc_if
+              condition: (boolean_literal)))
           (parameter
             type: (predefined_type)
             name: (identifier))
-          (preproc_endif)
+          (preproc_directive
+            (preproc_endif))
           (ERROR))
         body: (block)))))
 
@@ -1219,8 +1227,9 @@ class C {
         (modifier)
         name: (identifier)
         parameters: (parameter_list
-          (preproc_if
-            condition: (identifier))
+          (preproc_directive
+            (preproc_if
+              condition: (identifier)))
           (parameter
             type: (predefined_type)
             name: (identifier)
@@ -1256,7 +1265,8 @@ class C {
               (binary_expression
                 left: (integer_literal)
                 right: (integer_literal))))
-          (preproc_endif))
+          (preproc_directive
+            (preproc_endif)))
         body: (block)))))
 
 ================================================================================
@@ -1281,13 +1291,15 @@ class D {
         (modifier)
         name: (identifier)
         parameters: (parameter_list
-          (preproc_if
-            condition: (identifier))
+          (preproc_directive
+            (preproc_if
+              condition: (identifier)))
           (parameter
             type: (predefined_type)
             name: (identifier)
             (integer_literal))
-          (preproc_endif)
+          (preproc_directive
+            (preproc_endif))
           (ERROR))))))
 
 ================================================================================

@@ -13,8 +13,9 @@ If, elif and else directives
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_if
-    condition: (identifier))
+  (preproc_directive
+    (preproc_if
+      condition: (identifier)))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -24,7 +25,8 @@ If, elif and else directives
           (string_literal
             (string_literal_content))))))
   (preproc_else)
-  (preproc_endif))
+  (preproc_directive
+    (preproc_endif)))
 
 ================================================================================
 If conditions
@@ -54,46 +56,60 @@ If conditions
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_if
-    condition: (unary_expression
-      argument: (identifier)))
-  (preproc_endif)
-  (preproc_if
-    condition: (binary_expression
-      left: (identifier)
-      right: (boolean_literal)))
-  (preproc_endif)
-  (preproc_if
-    condition: (binary_expression
-      left: (unary_expression
-        argument: (identifier))
-      right: (boolean_literal)))
-  (preproc_endif)
-  (preproc_if
-    condition: (binary_expression
-      left: (binary_expression
+  (preproc_directive
+    (preproc_if
+      condition: (unary_expression
+        argument: (identifier))))
+  (preproc_directive
+    (preproc_endif))
+  (preproc_directive
+    (preproc_if
+      condition: (binary_expression
         left: (identifier)
-        right: (identifier))
-      right: (identifier)))
-  (preproc_endif)
-  (preproc_if
-    condition: (parenthesized_expression
-      (identifier)))
-  (preproc_endif)
-  (preproc_if
-    condition: (parenthesized_expression
-      (binary_expression
-        left: (identifier)
+        right: (boolean_literal))))
+  (preproc_directive
+    (preproc_endif))
+  (preproc_directive
+    (preproc_if
+      condition: (binary_expression
+        left: (unary_expression
+          argument: (identifier))
+        right: (boolean_literal))))
+  (preproc_directive
+    (preproc_endif))
+  (preproc_directive
+    (preproc_if
+      condition: (binary_expression
+        left: (binary_expression
+          left: (identifier)
+          right: (identifier))
         right: (identifier))))
-  (preproc_endif)
-  (preproc_if
-    condition: (binary_expression
-      left: (parenthesized_expression
+  (preproc_directive
+    (preproc_endif))
+  (preproc_directive
+    (preproc_if
+      condition: (parenthesized_expression
+        (identifier))))
+  (preproc_directive
+    (preproc_endif))
+  (preproc_directive
+    (preproc_if
+      condition: (parenthesized_expression
         (binary_expression
           left: (identifier)
-          right: (identifier)))
-      right: (identifier)))
-  (preproc_endif))
+          right: (identifier)))))
+  (preproc_directive
+    (preproc_endif))
+  (preproc_directive
+    (preproc_if
+      condition: (binary_expression
+        left: (parenthesized_expression
+          (binary_expression
+            left: (identifier)
+            right: (identifier)))
+        right: (identifier))))
+  (preproc_directive
+    (preproc_endif)))
 
 ================================================================================
 Several attribute lists inside an #if block
@@ -118,8 +134,9 @@ class C
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_if
-    condition: (identifier))
+  (preproc_directive
+    (preproc_if
+      condition: (identifier)))
   (class_declaration
     (attribute_list
       (attribute
@@ -127,11 +144,13 @@ class C
     (attribute_list
       (attribute
         name: (identifier)))
-    (preproc_endif)
+    (preproc_directive
+      (preproc_endif))
     name: (identifier)
     body: (declaration_list
-      (preproc_if
-        condition: (identifier))
+      (preproc_directive
+        (preproc_if
+          condition: (identifier)))
       (method_declaration
         (attribute_list
           (attribute
@@ -143,7 +162,8 @@ class C
               (attribute_argument
                 (integer_literal)))))
         (preproc_else)
-        (preproc_endif)
+        (preproc_directive
+          (preproc_endif))
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)
@@ -160,10 +180,12 @@ Define and undefine directives
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_define
-    (preproc_arg))
-  (preproc_undef
-    (preproc_arg)))
+  (preproc_directive
+    (preproc_define
+      (preproc_arg)))
+  (preproc_directive
+    (preproc_undef
+      (preproc_arg))))
 
 ================================================================================
 Line directives
@@ -193,34 +215,42 @@ class Of1879 {
         name: (identifier)
         parameters: (parameter_list)
         body: (block
-          (preproc_line
-            (integer_literal)
-            (string_literal
-              (string_literal_content))
-            (comment))
-          (preproc_line)
-          (preproc_line)
-          (preproc_line
-            (integer_literal)
-            (integer_literal)
-            (integer_literal)
-            (integer_literal)
-            (integer_literal)
-            (string_literal
-              (string_literal_content)))
-          (preproc_line
-            (integer_literal)
-            (integer_literal)
-            (integer_literal)
-            (integer_literal)
-            (string_literal
-              (string_literal_content)))
-          (preproc_line
-            (integer_literal)
-            (string_literal
-              (string_literal_content)))
-          (preproc_line)
-          (preproc_line))))))
+          (preproc_directive
+            (preproc_line
+              (integer_literal)
+              (string_literal
+                (string_literal_content))
+              (comment)))
+          (preproc_directive
+            (preproc_line))
+          (preproc_directive
+            (preproc_line))
+          (preproc_directive
+            (preproc_line
+              (integer_literal)
+              (integer_literal)
+              (integer_literal)
+              (integer_literal)
+              (integer_literal)
+              (string_literal
+                (string_literal_content))))
+          (preproc_directive
+            (preproc_line
+              (integer_literal)
+              (integer_literal)
+              (integer_literal)
+              (integer_literal)
+              (string_literal
+                (string_literal_content))))
+          (preproc_directive
+            (preproc_line
+              (integer_literal)
+              (string_literal
+                (string_literal_content))))
+          (preproc_directive
+            (preproc_line))
+          (preproc_directive
+            (preproc_line)))))))
 
 ================================================================================
 Directives not in strings or comments
@@ -298,64 +328,80 @@ var package = 1;
 
 (compilation_unit
   (shebang_directive)
-  (ignored_directive
-    kind: (directive_kind)
-    name: (directive_name)
-    separator: (directive_separator)
-    value: (directive_value))
-  (ignored_directive
-    kind: (directive_kind)
-    name: (directive_name)
-    separator: (directive_separator)
-    value: (directive_value))
-  (ignored_directive
-    kind: (directive_kind)
-    name: (directive_name)
-    separator: (directive_separator)
-    value: (directive_value))
-  (ignored_directive
-    kind: (directive_kind)
-    name: (directive_name)
-    separator: (directive_separator)
-    value: (directive_value))
-  (ignored_directive
-    kind: (directive_kind)
-    name: (directive_name))
-  (ignored_directive
-    kind: (directive_kind)
-    name: (directive_name)
-    separator: (directive_separator)
-    value: (directive_value))
-  (ignored_directive
-    kind: (directive_kind)
-    name: (directive_name)
-    separator: (directive_separator)
-    value: (directive_value))
-  (ignored_directive
-    kind: (directive_kind)
-    name: (directive_name)
-    separator: (directive_separator)
-    value: (directive_value))
-  (ignored_directive
-    kind: (directive_kind)
-    value: (directive_value))
-  (ignored_directive
-    kind: (directive_kind)
-    value: (directive_value))
-  (ignored_directive
-    kind: (directive_kind)
-    value: (directive_value))
-  (ignored_directive
-    kind: (directive_kind)
-    value: (directive_value))
-  (ignored_directive
-    kind: (directive_kind)
-    value: (directive_value))
-  (ignored_directive
-    kind: (directive_kind))
-  (ignored_directive)
-  (ignored_directive
-    value: (directive_value))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)
+      name: (directive_name)
+      separator: (directive_separator)
+      value: (directive_value)))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)
+      name: (directive_name)
+      separator: (directive_separator)
+      value: (directive_value)))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)
+      name: (directive_name)
+      separator: (directive_separator)
+      value: (directive_value)))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)
+      name: (directive_name)
+      separator: (directive_separator)
+      value: (directive_value)))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)
+      name: (directive_name)))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)
+      name: (directive_name)
+      separator: (directive_separator)
+      value: (directive_value)))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)
+      name: (directive_name)
+      separator: (directive_separator)
+      value: (directive_value)))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)
+      name: (directive_name)
+      separator: (directive_separator)
+      value: (directive_value)))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)
+      value: (directive_value)))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)
+      value: (directive_value)))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)
+      value: (directive_value)))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)
+      value: (directive_value)))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)
+      value: (directive_value)))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)))
+  (preproc_directive
+    (ignored_directive))
+  (preproc_directive
+    (ignored_directive
+      value: (directive_value)))
   (using_directive
     (identifier))
   (global_statement
@@ -416,8 +462,9 @@ class C {
                 (invocation_expression
                   function: (identifier)
                   arguments: (argument_list))))
-            (preproc_if
-              condition: (identifier))
+            (preproc_directive
+              (preproc_if
+                condition: (identifier)))
             alternative: (if_statement
               condition: (is_pattern_expression
                 expression: (identifier)
@@ -429,7 +476,8 @@ class C {
                   (invocation_expression
                     function: (identifier)
                     arguments: (argument_list))))))
-          (preproc_endif)
+          (preproc_directive
+            (preproc_endif))
           (if_statement
             condition: (identifier)
             consequence: (block
@@ -437,9 +485,10 @@ class C {
                 (assignment_expression
                   left: (identifier)
                   right: (integer_literal))))
-            (preproc_if
-              condition: (unary_expression
-                argument: (identifier)))
+            (preproc_directive
+              (preproc_if
+                condition: (unary_expression
+                  argument: (identifier))))
             alternative: (if_statement
               condition: (invocation_expression
                 function: (identifier)
@@ -456,7 +505,8 @@ class C {
                     left: (identifier)
                     right: (identifier))))
               (preproc_else)
-              (preproc_endif)
+              (preproc_directive
+                (preproc_endif))
               alternative: (if_statement
                 condition: (is_pattern_expression
                   expression: (identifier)
@@ -511,8 +561,9 @@ class C {
             consequence: (block
               (return_statement
                 (boolean_literal))))
-          (preproc_if
-            condition: (identifier))
+          (preproc_directive
+            (preproc_if
+              condition: (identifier)))
           (if_statement
             condition: (binary_expression
               left: (identifier)
@@ -521,7 +572,8 @@ class C {
             consequence: (block
               (return_statement
                 (boolean_literal))))
-          (preproc_endif)
+          (preproc_directive
+            (preproc_endif))
           (if_statement
             condition: (identifier)
             consequence: (expression_statement
@@ -578,15 +630,17 @@ class C {
           (parameter
             type: (predefined_type)
             name: (identifier)))
-        (preproc_if
-          condition: (identifier))
+        (preproc_directive
+          (preproc_if
+            condition: (identifier)))
         body: (block
           (return_statement
             (cast_expression
               type: (identifier)
               value: (identifier)))))
       (preproc_else)
-      (preproc_endif)
+      (preproc_directive
+        (preproc_endif))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
@@ -594,14 +648,16 @@ class C {
           (parameter
             type: (predefined_type)
             name: (identifier)))
-        (preproc_if
-          condition: (identifier))
+        (preproc_directive
+          (preproc_if
+            condition: (identifier)))
         body: (arrow_expression_clause
           (binary_expression
             left: (identifier)
             right: (integer_literal))))
       (preproc_else)
-      (preproc_endif))))
+      (preproc_directive
+        (preproc_endif)))))
 
 ================================================================================
 Return of a conditional whose arms end inside a preprocessor block
@@ -654,8 +710,9 @@ class C {
                 arguments: (argument_list
                   (argument
                     (identifier))))
-              (preproc_if
-                condition: (identifier))
+              (preproc_directive
+                (preproc_if
+                  condition: (identifier)))
               alternative: (invocation_expression
                 function: (member_access_expression
                   expression: (invocation_expression
@@ -670,7 +727,8 @@ class C {
                   name: (identifier))
                 arguments: (argument_list))))
           (preproc_else)
-          (preproc_endif)))
+          (preproc_directive
+            (preproc_endif))))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
@@ -731,15 +789,17 @@ class C {
               (member_access_expression
                 expression: (identifier)
                 name: (identifier))
-              (preproc_if
-                condition: (identifier))
+              (preproc_directive
+                (preproc_if
+                  condition: (identifier)))
               (cast_expression
                 type: (identifier)
                 value: (integer_literal))
               (member_access_expression
                 expression: (identifier)
                 name: (identifier))
-              (preproc_endif)))))
+              (preproc_directive
+                (preproc_endif))))))
       (field_declaration
         (variable_declaration
           type: (array_type
@@ -754,9 +814,10 @@ class C {
               (collection_element
                 (expression_element
                   (real_literal)))
-              (preproc_if
-                condition: (unary_expression
-                  argument: (identifier)))
+              (preproc_directive
+                (preproc_if
+                  condition: (unary_expression
+                    argument: (identifier))))
               (collection_element
                 (expression_element
                   (cast_expression
@@ -768,7 +829,8 @@ class C {
                     type: (identifier)
                     value: (integer_literal))))
               (preproc_else)
-              (preproc_endif)))))
+              (preproc_directive
+                (preproc_endif))))))
       (field_declaration
         (variable_declaration
           type: (array_type
@@ -778,10 +840,12 @@ class C {
             name: (identifier)
             (initializer_expression
               (integer_literal)
-              (preproc_if
-                condition: (identifier))
+              (preproc_directive
+                (preproc_if
+                  condition: (identifier)))
               (integer_literal)
-              (preproc_endif)
+              (preproc_directive
+                (preproc_endif))
               (integer_literal))))))))
 
 ================================================================================
@@ -795,21 +859,24 @@ class C {
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_line
-    (integer_literal)
-    (string_literal
-      (string_literal_content)))
-  (preproc_line
-    (integer_literal)
-    (string_literal
-      (string_literal_content)))
-  (preproc_line
-    (integer_literal)
-    (integer_literal)
-    (integer_literal)
-    (integer_literal)
-    (string_literal
-      (string_literal_content))))
+  (preproc_directive
+    (preproc_line
+      (integer_literal)
+      (string_literal
+        (string_literal_content))))
+  (preproc_directive
+    (preproc_line
+      (integer_literal)
+      (string_literal
+        (string_literal_content))))
+  (preproc_directive
+    (preproc_line
+      (integer_literal)
+      (integer_literal)
+      (integer_literal)
+      (integer_literal)
+      (string_literal
+        (string_literal_content)))))
 
 ================================================================================
 #pragma checksum file name with backslashes
@@ -822,13 +889,14 @@ public class Example { public int Value => 1; }
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_pragma
-    (string_literal
-      (string_literal_content))
-    (string_literal
-      (string_literal_content))
-    (string_literal
-      (string_literal_content)))
+  (preproc_directive
+    (preproc_pragma
+      (string_literal
+        (string_literal_content))
+      (string_literal
+        (string_literal_content))
+      (string_literal
+        (string_literal_content))))
   (file_scoped_namespace_declaration
     name: (identifier)
     (class_declaration
@@ -859,51 +927,57 @@ class C {
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_pragma
-    (string_literal
-      (string_literal_content))
-    (string_literal
-      (string_literal_content))
-    (string_literal
-      (string_literal_content)))
-  (preproc_pragma
-    (string_literal
-      (string_literal_content))
-    (string_literal
-      (string_literal_content))
-    (string_literal
-      (string_literal_content)))
-  (preproc_pragma
-    (string_literal
-      (string_literal_content))
-    (string_literal
-      (string_literal_content))
-    (string_literal
-      (string_literal_content))
-    (comment))
-  (preproc_pragma
-    (string_literal
-      (string_literal_content))
-    (string_literal
-      (string_literal_content))
-    (string_literal
-      (string_literal_content))
-    (preproc_arg))
-  (preproc_pragma
-    (string_literal)
-    (string_literal
-      (string_literal_content))
-    (string_literal))
+  (preproc_directive
+    (preproc_pragma
+      (string_literal
+        (string_literal_content))
+      (string_literal
+        (string_literal_content))
+      (string_literal
+        (string_literal_content))))
+  (preproc_directive
+    (preproc_pragma
+      (string_literal
+        (string_literal_content))
+      (string_literal
+        (string_literal_content))
+      (string_literal
+        (string_literal_content))))
+  (preproc_directive
+    (preproc_pragma
+      (string_literal
+        (string_literal_content))
+      (string_literal
+        (string_literal_content))
+      (string_literal
+        (string_literal_content))
+      (comment)))
+  (preproc_directive
+    (preproc_pragma
+      (string_literal
+        (string_literal_content))
+      (string_literal
+        (string_literal_content))
+      (string_literal
+        (string_literal_content))
+      (preproc_arg)))
+  (preproc_directive
+    (preproc_pragma
+      (string_literal)
+      (string_literal
+        (string_literal_content))
+      (string_literal)))
   (class_declaration
     name: (identifier)
     body: (declaration_list
-      (preproc_pragma
-        (string_literal
-          (string_literal_content))
-        (string_literal
-          (string_literal_content))
-        (string_literal
-          (string_literal_content)))
+      (preproc_directive
+        (preproc_pragma
+          (string_literal
+            (string_literal_content))
+          (string_literal
+            (string_literal_content))
+          (string_literal
+            (string_literal_content))))
       (field_declaration
         (variable_declaration
           type: (predefined_type)
@@ -926,15 +1000,17 @@ class C {
   (class_declaration
     name: (identifier)
     body: (declaration_list
-      (preproc_region
-        content: (preproc_arg))
+      (preproc_directive
+        (preproc_region
+          content: (preproc_arg)))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)
         body: (block))
-      (preproc_endregion
-        (comment)))))
+      (preproc_directive
+        (preproc_endregion
+          (comment))))))
 
 ================================================================================
 Region text ending in a backslash
@@ -952,14 +1028,16 @@ class C {
   (class_declaration
     name: (identifier)
     body: (declaration_list
-      (preproc_region
-        content: (preproc_arg))
+      (preproc_directive
+        (preproc_region
+          content: (preproc_arg)))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)
         body: (block))
-      (preproc_endregion))))
+      (preproc_directive
+        (preproc_endregion)))))
 
 ================================================================================
 Pragma followed by a delimited comment start
@@ -977,18 +1055,20 @@ class C {
   (class_declaration
     name: (identifier)
     body: (declaration_list
-      (preproc_pragma
-        (identifier)
-        (identifier)
-        (preproc_arg))
+      (preproc_directive
+        (preproc_pragma
+          (identifier)
+          (identifier)
+          (preproc_arg)))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)
         body: (block))
-      (preproc_pragma
-        (identifier)
-        (comment)))))
+      (preproc_directive
+        (preproc_pragma
+          (identifier)
+          (comment))))))
 
 ================================================================================
 Pragmas the compiler skips with a warning
@@ -1008,28 +1088,35 @@ Pragmas the compiler skips with a warning
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_pragma
-    (integer_literal)
-    (comment))
-  (preproc_pragma
-    (identifier)
-    (comment))
-  (preproc_pragma
-    (integer_literal)
-    (integer_literal)
-    (comment))
-  (preproc_pragma
-    (integer_literal)
-    (preproc_arg)
-    (comment))
-  (preproc_pragma
-    (preproc_arg)
-    (comment))
-  (preproc_pragma
-    (comment))
-  (preproc_pragma
-    (preproc_arg)
-    (comment))
+  (preproc_directive
+    (preproc_pragma
+      (integer_literal)
+      (comment)))
+  (preproc_directive
+    (preproc_pragma
+      (identifier)
+      (comment)))
+  (preproc_directive
+    (preproc_pragma
+      (integer_literal)
+      (integer_literal)
+      (comment)))
+  (preproc_directive
+    (preproc_pragma
+      (integer_literal)
+      (preproc_arg)
+      (comment)))
+  (preproc_directive
+    (preproc_pragma
+      (preproc_arg)
+      (comment)))
+  (preproc_directive
+    (preproc_pragma
+      (comment)))
+  (preproc_directive
+    (preproc_pragma
+      (preproc_arg)
+      (comment)))
   (global_statement
     (empty_statement)))
 
@@ -1054,34 +1141,40 @@ class C {
   (class_declaration
     name: (identifier)
     body: (declaration_list
-      (preproc_pragma)
+      (preproc_directive
+        (preproc_pragma))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)
         body: (block))
-      (preproc_pragma
-        (identifier)
-        (identifier)
-        (preproc_arg))
-      (preproc_pragma
-        (preproc_arg))
+      (preproc_directive
+        (preproc_pragma
+          (identifier)
+          (identifier)
+          (preproc_arg)))
+      (preproc_directive
+        (preproc_pragma
+          (preproc_arg)))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)
         body: (block))
-      (preproc_pragma
-        (preproc_arg))
-      (preproc_pragma
-        (string_literal
-          (string_literal_content))
-        (string_literal
-          (string_literal_content))
-        (string_literal
-          (string_literal_content))
-        (preproc_arg))
-      (preproc_pragma))))
+      (preproc_directive
+        (preproc_pragma
+          (preproc_arg)))
+      (preproc_directive
+        (preproc_pragma
+          (string_literal
+            (string_literal_content))
+          (string_literal
+            (string_literal_content))
+          (string_literal
+            (string_literal_content))
+          (preproc_arg)))
+      (preproc_directive
+        (preproc_pragma)))))
 
 ================================================================================
 Error and warning directives with and without text
@@ -1101,21 +1194,24 @@ class C {
   (class_declaration
     name: (identifier)
     body: (declaration_list
-      (preproc_warning)
+      (preproc_directive
+        (preproc_warning))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)
         body: (block))
-      (preproc_error
-        (preproc_arg))
+      (preproc_directive
+        (preproc_error
+          (preproc_arg)))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)
         body: (block))
-      (preproc_warning
-        (preproc_arg)))))
+      (preproc_directive
+        (preproc_warning
+          (preproc_arg))))))
 
 ================================================================================
 Directive on the last line without a newline
@@ -1129,7 +1225,8 @@ class C {}
   (class_declaration
     name: (identifier)
     body: (declaration_list))
-  (preproc_pragma))
+  (preproc_directive
+    (preproc_pragma)))
 
 ================================================================================
 Nullable directive on the last line without a newline
@@ -1143,7 +1240,8 @@ class C {}
   (class_declaration
     name: (identifier)
     body: (declaration_list))
-  (preproc_nullable))
+  (preproc_directive
+    (preproc_nullable)))
 
 ================================================================================
 Pragma checksum on the last line without a newline
@@ -1157,13 +1255,14 @@ class C {}
   (class_declaration
     name: (identifier)
     body: (declaration_list))
-  (preproc_pragma
-    (string_literal
-      (string_literal_content))
-    (string_literal
-      (string_literal_content))
-    (string_literal
-      (string_literal_content))))
+  (preproc_directive
+    (preproc_pragma
+      (string_literal
+        (string_literal_content))
+      (string_literal
+        (string_literal_content))
+      (string_literal
+        (string_literal_content)))))
 
 ================================================================================
 Define directive on the last line without a newline
@@ -1173,8 +1272,9 @@ Define directive on the last line without a newline
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_define
-    (preproc_arg)))
+  (preproc_directive
+    (preproc_define
+      (preproc_arg))))
 
 ================================================================================
 Endregion directive on the last line without a newline
@@ -1186,13 +1286,15 @@ class C {}
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_region
-    content: (preproc_arg))
+  (preproc_directive
+    (preproc_region
+      content: (preproc_arg)))
   (class_declaration
     name: (identifier)
     body: (declaration_list))
-  (preproc_endregion
-    content: (preproc_arg)))
+  (preproc_directive
+    (preproc_endregion
+      content: (preproc_arg))))
 
 ================================================================================
 Directive lines anywhere
@@ -1214,29 +1316,38 @@ class C {
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_region
-    content: (preproc_arg))
-  (preproc_nullable)
-  (preproc_pragma
-    (identifier)
-    (integer_literal))
-  (preproc_pragma)
-  (preproc_error
-    (preproc_arg))
-  (preproc_warning
-    (preproc_arg))
+  (preproc_directive
+    (preproc_region
+      content: (preproc_arg)))
+  (preproc_directive
+    (preproc_nullable))
+  (preproc_directive
+    (preproc_pragma
+      (identifier)
+      (integer_literal)))
+  (preproc_directive
+    (preproc_pragma))
+  (preproc_directive
+    (preproc_error
+      (preproc_arg)))
+  (preproc_directive
+    (preproc_warning
+      (preproc_arg)))
   (class_declaration
     name: (identifier)
     body: (declaration_list
-      (preproc_region
-        content: (preproc_arg))
+      (preproc_directive
+        (preproc_region
+          content: (preproc_arg)))
       (field_declaration
         (variable_declaration
           type: (predefined_type)
           (variable_declarator
             name: (identifier))))
-      (preproc_endregion)))
-  (preproc_endregion))
+      (preproc_directive
+        (preproc_endregion))))
+  (preproc_directive
+    (preproc_endregion)))
 
 ================================================================================
 Directive line before #elif, and # in literals
@@ -1266,17 +1377,20 @@ class C {
         name: (identifier)
         parameters: (parameter_list)
         body: (block
-          (preproc_if
-            condition: (identifier))
+          (preproc_directive
+            (preproc_if
+              condition: (identifier)))
           (expression_statement
             (assignment_expression
               left: (identifier)
               right: (integer_literal)))
-          (preproc_pragma
-            (integer_literal)
-            (integer_literal))
+          (preproc_directive
+            (preproc_pragma
+              (integer_literal)
+              (integer_literal)))
           (preproc_else)
-          (preproc_endif)
+          (preproc_directive
+            (preproc_endif))
           (local_declaration_statement
             (variable_declaration
               type: (implicit_type)
@@ -1317,42 +1431,50 @@ class C {
   (class_declaration
     (identifier)
     (declaration_list
-      (preproc_region
-        (preproc_arg))
+      (preproc_directive
+        (preproc_region
+          (preproc_arg)))
       (method_declaration
         (predefined_type)
         (identifier)
         (parameter_list)
         (block))
-      (preproc_endregion
-        (comment))
-      (preproc_region
-        (preproc_arg))
+      (preproc_directive
+        (preproc_endregion
+          (comment)))
+      (preproc_directive
+        (preproc_region
+          (preproc_arg)))
       (method_declaration
         (predefined_type)
         (identifier)
         (parameter_list)
         (block))
-      (preproc_endregion)
-      (preproc_pragma
-        (identifier)
-        (preproc_arg))
+      (preproc_directive
+        (preproc_endregion))
+      (preproc_directive
+        (preproc_pragma
+          (identifier)
+          (preproc_arg)))
       (method_declaration
         (predefined_type)
         (identifier)
         (parameter_list)
         (block))
-      (preproc_warning
-        (preproc_arg))
+      (preproc_directive
+        (preproc_warning
+          (preproc_arg)))
       (method_declaration
         (predefined_type)
         (identifier)
         (parameter_list)
         (block))
       (comment)
-      (preproc_region
-        (comment))
-      (preproc_endregion))))
+      (preproc_directive
+        (preproc_region
+          (comment)))
+      (preproc_directive
+        (preproc_endregion)))))
 
 ================================================================================
 A comment holding a whole #if block is one comment
@@ -1484,18 +1606,22 @@ class C {
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_pragma
-    (identifier))
+  (preproc_directive
+    (preproc_pragma
+      (identifier)))
   (comment)
-  (preproc_region)
+  (preproc_directive
+    (preproc_region))
   (comment)
   (class_declaration
     (identifier)
     (declaration_list
-      (preproc_endregion)
+      (preproc_directive
+        (preproc_endregion))
       (comment)
-      (preproc_error
-        (preproc_arg))
+      (preproc_directive
+        (preproc_error
+          (preproc_arg)))
       (comment))))
 
 ================================================================================
@@ -1653,26 +1779,30 @@ class C {
   (class_declaration
     (identifier)
     (declaration_list
-      (preproc_region
-        (preproc_arg))
+      (preproc_directive
+        (preproc_region
+          (preproc_arg)))
       (field_declaration
         (variable_declaration
           (predefined_type)
           (variable_declarator
             (identifier))))
-      (preproc_endregion)
+      (preproc_directive
+        (preproc_endregion))
       (method_declaration
         (predefined_type)
         (identifier)
         (parameter_list)
         (block
-          (preproc_warning)
+          (preproc_directive
+            (preproc_warning))
           (local_declaration_statement
             (variable_declaration
               (predefined_type)
               (variable_declarator
                 (identifier))))
-          (preproc_error)
+          (preproc_directive
+            (preproc_error))
           (local_declaration_statement
             (variable_declaration
               (predefined_type)
@@ -1700,14 +1830,16 @@ class C {
           (predefined_type)
           (variable_declarator
             (identifier))))
-      (preproc_region
-        (preproc_arg))
+      (preproc_directive
+        (preproc_region
+          (preproc_arg)))
       (field_declaration
         (variable_declaration
           (predefined_type)
           (variable_declarator
             (identifier))))
-      (preproc_endregion))))
+      (preproc_directive
+        (preproc_endregion)))))
 
 ================================================================================
 An interpolated verbatim string leaving an #if open in a skipped branch is an error
@@ -1802,8 +1934,9 @@ class C {
             (predefined_type)
             (identifier)))
         (block
-          (preproc_if
-            (identifier))
+          (preproc_directive
+            (preproc_if
+              (identifier)))
           (local_declaration_statement
             (variable_declaration
               (implicit_type)
@@ -1817,7 +1950,8 @@ class C {
                     (identifier)
                     (interpolation_brace))
                   (string_content)))))
-          (preproc_endif)
+          (preproc_directive
+            (preproc_endif))
           (local_declaration_statement
             (variable_declaration
               (predefined_type)
@@ -1836,25 +1970,28 @@ Ignored directives end at any C# line break
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (ignored_directive
-    kind: (directive_kind)
-    name: (directive_name)
-    separator: (directive_separator)
-    value: (directive_value))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)
+      name: (directive_name)
+      separator: (directive_separator)
+      value: (directive_value)))
   (class_declaration
     name: (identifier)
     body: (declaration_list))
-  (ignored_directive
-    kind: (directive_kind)
-    name: (directive_name)
-    separator: (directive_separator)
-    value: (directive_value))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)
+      name: (directive_name)
+      separator: (directive_separator)
+      value: (directive_value)))
   (class_declaration
     name: (identifier)
     body: (declaration_list))
-  (ignored_directive
-    kind: (directive_kind)
-    name: (directive_name))
+  (preproc_directive
+    (ignored_directive
+      kind: (directive_kind)
+      name: (directive_name)))
   (class_declaration
     name: (identifier)
     body: (declaration_list)))
@@ -1877,8 +2014,9 @@ class C {
   (class_declaration
     (identifier)
     (declaration_list
-      (preproc_if
-        (identifier))
+      (preproc_directive
+        (preproc_if
+          (identifier)))
       (field_declaration
         (variable_declaration
           (predefined_type)
@@ -1886,7 +2024,8 @@ class C {
             (identifier)
             (string_literal
               (string_literal_content)))))
-      (preproc_endif)
+      (preproc_directive
+        (preproc_endif))
       (comment)
       (field_declaration
         (variable_declaration
@@ -1914,23 +2053,29 @@ class C {
   (class_declaration
     (identifier)
     (declaration_list
-      (preproc_invalid
-        (preproc_arg))
-      (preproc_invalid
-        (preproc_arg))
-      (preproc_invalid
-        (preproc_arg))
-      (preproc_invalid)
-      (preproc_if
-        (unary_expression
-          (parenthesized_expression
-            (identifier))))
+      (preproc_directive
+        (preproc_invalid
+          (preproc_arg)))
+      (preproc_directive
+        (preproc_invalid
+          (preproc_arg)))
+      (preproc_directive
+        (preproc_invalid
+          (preproc_arg)))
+      (preproc_directive
+        (preproc_invalid))
+      (preproc_directive
+        (preproc_if
+          (unary_expression
+            (parenthesized_expression
+              (identifier)))))
       (field_declaration
         (variable_declaration
           (predefined_type)
           (variable_declarator
             (identifier))))
-      (preproc_endif))))
+      (preproc_directive
+        (preproc_endif)))))
 
 ================================================================================
 Text after an #if condition or #endif is unexpected
@@ -1949,21 +2094,25 @@ class C {
   (class_declaration
     (identifier)
     (declaration_list
-      (preproc_if
-        (identifier)
-        (preproc_arg))
-      (preproc_endif
-        (preproc_arg))
-      (preproc_if
-        (binary_expression
+      (preproc_directive
+        (preproc_if
           (identifier)
-          (parenthesized_expression
-            (binary_expression
-              (identifier)
-              (identifier))))
-        (comment))
-      (preproc_endif
-        (comment)))))
+          (preproc_arg)))
+      (preproc_directive
+        (preproc_endif
+          (preproc_arg)))
+      (preproc_directive
+        (preproc_if
+          (binary_expression
+            (identifier)
+            (parenthesized_expression
+              (binary_expression
+                (identifier)
+                (identifier))))
+          (comment)))
+      (preproc_directive
+        (preproc_endif
+          (comment))))))
 
 ================================================================================
 An unfinished #if condition ends with its line
@@ -1987,31 +2136,37 @@ int c;
   (class_declaration
     (identifier)
     (declaration_list
-      (preproc_if)
+      (preproc_directive
+        (preproc_if))
       (field_declaration
         (variable_declaration
           (predefined_type)
           (variable_declarator
             (identifier))))
-      (preproc_endif)
-      (preproc_if
-        (binary_expression
-          (identifier)))
+      (preproc_directive
+        (preproc_endif))
+      (preproc_directive
+        (preproc_if
+          (binary_expression
+            (identifier))))
       (field_declaration
         (variable_declaration
           (predefined_type)
           (variable_declarator
             (identifier))))
-      (preproc_endif)
-      (preproc_if
-        (unary_expression
-          (parenthesized_expression)))
+      (preproc_directive
+        (preproc_endif))
+      (preproc_directive
+        (preproc_if
+          (unary_expression
+            (parenthesized_expression))))
       (field_declaration
         (variable_declaration
           (predefined_type)
           (variable_declarator
             (identifier))))
-      (preproc_endif))))
+      (preproc_directive
+        (preproc_endif)))))
 
 ================================================================================
 Nonbreaking space before a skipped branch terminator
@@ -2026,10 +2181,12 @@ class Tail {}
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_if
-    condition: (identifier))
+  (preproc_directive
+    (preproc_if
+      condition: (identifier)))
   (preproc_else)
-  (preproc_endif)
+  (preproc_directive
+    (preproc_endif))
   (class_declaration
     name: (identifier)
     body: (declaration_list)))
@@ -2043,10 +2200,12 @@ Bare CR ends directive lines and skipped text
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_if
-    condition: (identifier))
+  (preproc_directive
+    (preproc_if
+      condition: (identifier)))
   (preproc_else)
-  (preproc_endif)
+  (preproc_directive
+    (preproc_endif))
   (class_declaration
     name: (identifier)
     body: (declaration_list)))
@@ -2063,13 +2222,15 @@ class Two {}
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_invalid
-    content: (preproc_arg))
+  (preproc_directive
+    (preproc_invalid
+      content: (preproc_arg)))
   (class_declaration
     name: (identifier)
     body: (declaration_list))
-  (preproc_invalid
-    content: (preproc_arg))
+  (preproc_directive
+    (preproc_invalid
+      content: (preproc_arg)))
   (class_declaration
     name: (identifier)
     body: (declaration_list)))
@@ -2090,10 +2251,12 @@ class Tail {}
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_if
-    condition: (identifier))
+  (preproc_directive
+    (preproc_if
+      condition: (identifier)))
   (preproc_else)
-  (preproc_endif)
+  (preproc_directive
+    (preproc_endif))
   (class_declaration
     name: (identifier)
     body: (declaration_list)))
@@ -2113,8 +2276,9 @@ e();
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_if
-    condition: (identifier))
+  (preproc_directive
+    (preproc_if
+      condition: (identifier)))
   (global_statement
     (expression_statement
       (invocation_expression
@@ -2153,7 +2317,8 @@ e();
             (string_literal_content))
           right: (string_literal
             (string_literal_content))))))
-  (preproc_endif)
+  (preproc_directive
+    (preproc_endif))
   (global_statement
     (expression_statement
       (invocation_expression
@@ -2188,8 +2353,9 @@ second
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_if
-    condition: (identifier))
+  (preproc_directive
+    (preproc_if
+      condition: (identifier)))
   (global_statement
     (expression_statement
       (assignment_expression
@@ -2201,7 +2367,8 @@ second
             (identifier)
             (interpolation_format_clause)
             (interpolation_brace))))))
-  (preproc_endif))
+  (preproc_directive
+    (preproc_endif)))
 
 ================================================================================
 Comment before a semicolon that hides a branch-ending directive is an error

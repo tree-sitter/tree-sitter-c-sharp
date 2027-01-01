@@ -231,7 +231,7 @@ export default grammar({
     /[\s\p{Zs}\uFEFF\u0085\u2028\u2029]+/,
     $.comment,
     $.documentation_comment,
-    $._preproc_directive,
+    $.preproc_directive,
     $.preproc_else,
   ],
 
@@ -2704,14 +2704,16 @@ export default grammar({
     // Preprocessor
     //
     // Every directive line is an extra. tree-sitter gives each extra symbol an entry
-    // in every parse state, so all directive rules sit under this one hidden extra,
-    // which starts with a shared `#`. Its low precedence lets character and string
-    // content such as `'#'` win. The external scanner ends each directive line
-    // (`_preproc_newline`) and emits everything from an `#elif` or `#else` up to
-    // the matching `#endif` as one `preproc_else` token, so only the first branch
-    // of a conditional is parsed as code.
+    // in every parse state, so all directive rules sit under this one extra, which
+    // starts with a shared `#`. It is visible because tree-sitter marks only the extra
+    // itself as extra, not its children: under a hidden one, `is_extra` is false for
+    // every directive node in the tree (#543). The low precedence of `#` lets character
+    // and string content such as `'#'` win. The external scanner ends each directive
+    // line (`_preproc_newline`) and emits everything from an `#elif` or `#else` up to
+    // the matching `#endif` as one `preproc_else` token, so only the first branch of a
+    // conditional is parsed as code.
 
-    _preproc_directive: $ => choice(
+    preproc_directive: $ => choice(
       seq(alias(token(prec(-1, '#')), '#'), choice(
         $.preproc_region,
         $.preproc_endregion,

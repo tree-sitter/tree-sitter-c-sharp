@@ -12571,7 +12571,7 @@
         }
       ]
     },
-    "_preproc_directive": {
+    "preproc_directive": {
       "type": "CHOICE",
       "members": [
         {
@@ -13947,7 +13947,7 @@
     },
     {
       "type": "SYMBOL",
-      "name": "_preproc_directive"
+      "name": "preproc_directive"
     },
     {
       "type": "SYMBOL",

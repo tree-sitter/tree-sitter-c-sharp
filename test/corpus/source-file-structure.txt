@@ -461,27 +461,34 @@ namespace A
       (class_declaration
         name: (identifier)
         body: (declaration_list)
-        (preproc_region
-          content: (preproc_arg)))
-      (preproc_endregion)
+        (preproc_directive
+          (preproc_region
+            content: (preproc_arg))))
+      (preproc_directive
+        (preproc_endregion))
       (enum_declaration
         name: (identifier)
         body: (enum_member_declaration_list
           (enum_member_declaration
             name: (identifier)))
-        (preproc_if
-          condition: (identifier))
+        (preproc_directive
+          (preproc_if
+            condition: (identifier)))
         (comment))
       (preproc_else)
-      (preproc_endif)
+      (preproc_directive
+        (preproc_endif))
       (interface_declaration
         name: (identifier)
         body: (declaration_list)
-        (preproc_pragma)
-        (preproc_if
-          condition: (identifier))
+        (preproc_directive
+          (preproc_pragma))
+        (preproc_directive
+          (preproc_if
+            condition: (identifier)))
         (preproc_else)
-        (preproc_endif)
+        (preproc_directive
+          (preproc_endif))
         (comment)))))
 
 ================================================================================
@@ -508,19 +515,23 @@ namespace A
   (namespace_declaration
     name: (identifier)
     body: (declaration_list
-      (preproc_region
-        content: (preproc_arg))
+      (preproc_directive
+        (preproc_region
+          content: (preproc_arg)))
       (class_declaration
         name: (identifier)
         body: (declaration_list))
-      (preproc_endregion)
-      (preproc_if
-        condition: (identifier))
+      (preproc_directive
+        (preproc_endregion))
+      (preproc_directive
+        (preproc_if
+          condition: (identifier)))
       (class_declaration
         name: (identifier)
         body: (declaration_list))
       (preproc_else)
-      (preproc_endif)
+      (preproc_directive
+        (preproc_endif))
       (comment)
       (class_declaration
         name: (identifier)
@@ -601,6 +612,8 @@ class A
             body: (declaration_list))
           (comment)))
       (comment)
-      (preproc_region
-        content: (preproc_arg))))
-  (preproc_endregion))
+      (preproc_directive
+        (preproc_region
+          content: (preproc_arg)))))
+  (preproc_directive
+    (preproc_endregion)))

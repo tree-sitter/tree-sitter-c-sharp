@@ -5837,8 +5837,9 @@ x = (s, // ]
         right: (lambda_expression
           parameters: (implicit_parameter)
           (comment)
-          (preproc_if
-            condition: (identifier))
+          (preproc_directive
+            (preproc_if
+              condition: (identifier)))
           parameters: (attribute_list
             (attribute
               name: (identifier)
@@ -5847,7 +5848,8 @@ x = (s, // ]
                 (attribute_argument
                   (integer_literal)))))
           (preproc_else)
-          (preproc_endif)
+          (preproc_directive
+            (preproc_endif))
           parameters: (modifier)
           parameters: (implicit_parameter)
           body: (integer_literal))))))
@@ -8510,15 +8512,17 @@ x = a <
             (binary_expression
               left: (identifier)
               right: (identifier)))
-          (preproc_if
-            condition: (identifier))
+          (preproc_directive
+            (preproc_if
+              condition: (identifier)))
           (argument
             (binary_expression
               left: (identifier)
               right: (prefix_unary_expression
                 (integer_literal))))
           (preproc_else)
-          (preproc_endif)
+          (preproc_directive
+            (preproc_endif))
           (argument
             (identifier))))))
   (global_statement
@@ -8527,11 +8531,13 @@ x = a <
         left: (identifier)
         right: (binary_expression
           left: (identifier)
-          (preproc_region
-            content: (preproc_arg))
+          (preproc_directive
+            (preproc_region
+              content: (preproc_arg)))
           right: (binary_expression
             left: (identifier)
-            (preproc_endregion)
+            (preproc_directive
+              (preproc_endregion))
             right: (integer_literal)))))))
 
 ================================================================================
@@ -8563,11 +8569,13 @@ x = (A< /* c */ B>
             (type_argument_list
               (identifier)
               (comment)
-              (preproc_if
-                condition: (identifier))
+              (preproc_directive
+                (preproc_if
+                  condition: (identifier)))
               (identifier)
               (preproc_else)
-              (preproc_endif)))
+              (preproc_directive
+                (preproc_endif))))
           arguments: (argument_list
             (argument
               (identifier)))))))
@@ -8582,9 +8590,11 @@ x = (A< /* c */ B>
               (type_argument_list
                 (comment)
                 (identifier)))
-            (preproc_region
-              content: (preproc_arg))
-            (preproc_endregion))
+            (preproc_directive
+              (preproc_region
+                content: (preproc_arg)))
+            (preproc_directive
+              (preproc_endregion)))
           value: (identifier))))))
 
 ================================================================================
@@ -8629,12 +8639,14 @@ foreach (A<B>* /* c */ t
             (identifier)
             (type_argument_list
               (identifier))))
-        (preproc_if
-          condition: (identifier))
+        (preproc_directive
+          (preproc_if
+            condition: (identifier)))
         (variable_declarator
           name: (identifier)
           (preproc_else)
-          (preproc_endif)
+          (preproc_directive
+            (preproc_endif))
           (identifier)))))
   (global_statement
     (foreach_statement
@@ -8645,9 +8657,11 @@ foreach (A<B>* /* c */ t
             (identifier))))
       (comment)
       left: (identifier)
-      (preproc_region
-        content: (preproc_arg))
-      (preproc_endregion)
+      (preproc_directive
+        (preproc_region
+          content: (preproc_arg)))
+      (preproc_directive
+        (preproc_endregion))
       right: (identifier)
       body: (block))))
 
@@ -8678,16 +8692,20 @@ x = ( /* c */ ref y, // d
           parameters: (modifier)
           parameters: (implicit_parameter)
           (comment)
-          (preproc_if
-            condition: (identifier))
+          (preproc_directive
+            (preproc_if
+              condition: (identifier)))
           parameters: (modifier)
           parameters: (implicit_parameter)
           (preproc_else)
-          (preproc_endif)
+          (preproc_directive
+            (preproc_endif))
           (comment)
-          (preproc_region
-            content: (preproc_arg))
-          (preproc_endregion)
+          (preproc_directive
+            (preproc_region
+              content: (preproc_arg)))
+          (preproc_directive
+            (preproc_endregion))
           body: (integer_literal))))))
 
 ================================================================================
@@ -8726,12 +8744,14 @@ x = a?
         left: (identifier)
         right: (conditional_access_expression
           condition: (identifier)
-          (preproc_if
-            condition: (identifier))
+          (preproc_directive
+            (preproc_if
+              condition: (identifier)))
           (member_binding_expression
             name: (identifier))))
       (preproc_else)
-      (preproc_endif))))
+      (preproc_directive
+        (preproc_endif)))))
 
 ================================================================================
 Multiplication of an array element in constructor arguments
@@ -9603,18 +9623,22 @@ if (x is (A a,
               (tuple_element
                 type: (identifier)
                 name: (identifier))
-              (preproc_if
-                condition: (boolean_literal))
+              (preproc_directive
+                (preproc_if
+                  condition: (boolean_literal)))
               (tuple_element
                 type: (identifier)
                 name: (identifier))
-              (preproc_endif))
+              (preproc_directive
+                (preproc_endif)))
             rank: (array_rank_specifier))
-          (preproc_region
-            content: (preproc_arg))
+          (preproc_directive
+            (preproc_region
+              content: (preproc_arg)))
           name: (identifier)))
       consequence: (block)))
-  (preproc_endregion))
+  (preproc_directive
+    (preproc_endregion)))
 
 ================================================================================
 Tuple without a rank in a pattern is a positional pattern
@@ -10000,8 +10024,9 @@ class X {
                   (subpattern
                     (constant_pattern
                       (integer_literal))))
-                (preproc_pragma
-                  (identifier))
+                (preproc_directive
+                  (preproc_pragma
+                    (identifier)))
                 (property_pattern_clause
                   (subpattern
                     (identifier)

@@ -1175,3 +1175,85 @@ var u = $"" + $"x";
             right: (interpolated_string_expression
               (interpolation_start)
               (string_content))))))))
+
+================================================================================
+Missing opening quote before an interpolated string followed by a declaration
+================================================================================
+
+string s = $hello {name:0.00}, how are you?";
+string s = $"hello {name,25}, how are you?";
+
+---
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (predefined_type)
+        (variable_declarator
+          name: (identifier)
+          (ERROR
+            (interpolation_start))
+          (initializer_expression
+            (identifier)
+            (ERROR
+              (real_literal))))
+        (variable_declarator
+          name: (identifier)))
+      (ERROR)))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (predefined_type)
+        (variable_declarator
+          name: (identifier)
+          (interpolated_string_expression
+            (interpolation_start)
+            (string_content)
+            (interpolation
+              (interpolation_brace)
+              (identifier)
+              (interpolation_alignment_clause
+                (integer_literal))
+              (interpolation_brace))
+            (string_content)))))))
+
+================================================================================
+Unclosed interpolation after a missing quote preserves the next method
+================================================================================
+
+class C { void M(){ string s = $hello {
+int after = 1; F(); } void Next() {} }
+
+---
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (block
+          (local_declaration_statement
+            (variable_declaration
+              type: (predefined_type)
+              (variable_declarator
+                name: (identifier)
+                (ERROR
+                  (ERROR
+                    (UNEXPECTED '$')
+                    (identifier))
+                  type: (predefined_type)
+                  parameters: (implicit_parameter))
+                (integer_literal))))
+          (expression_statement
+            (invocation_expression
+              function: (identifier)
+              arguments: (argument_list)))))
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (block)))))

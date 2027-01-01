@@ -277,3 +277,81 @@ unsafe class A {
             returns: (predefined_type))
           (variable_declarator
             name: (identifier)))))))
+
+================================================================================
+Missing closing angles in function pointer fields
+================================================================================
+
+unsafe class C {
+  delegate* unmanaged[Cdecl]<int,void p;
+  delegate* unmanaged[Cdecl]<var q;
+  void Next() {}
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (modifier)
+    name: (identifier)
+    body: (declaration_list
+      (field_declaration
+        (variable_declaration
+          type: (function_pointer_type
+            (calling_convention)
+            (function_pointer_parameter
+              type: (predefined_type))
+            returns: (predefined_type)
+            (MISSING ">"))
+          (variable_declarator
+            name: (identifier))))
+      (field_declaration
+        (variable_declaration
+          type: (function_pointer_type
+            (calling_convention)
+            returns: (implicit_type)
+            (MISSING ">"))
+          (variable_declarator
+            name: (identifier))))
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (block)))))
+
+================================================================================
+Missing comma between nested function pointer types
+================================================================================
+
+unsafe class A {
+  delegate*<delegate*<int, void> delegate*<string, int>> p;
+  int next;
+}
+
+---
+
+(compilation_unit
+  (class_declaration
+    (modifier)
+    name: (identifier)
+    body: (declaration_list
+      (field_declaration
+        (variable_declaration
+          type: (function_pointer_type
+            (function_pointer_parameter
+              type: (function_pointer_type
+                (function_pointer_parameter
+                  type: (predefined_type))
+                returns: (predefined_type)))
+            (MISSING ",")
+            returns: (function_pointer_type
+              (function_pointer_parameter
+                type: (predefined_type))
+              returns: (predefined_type)))
+          (variable_declarator
+            name: (identifier))))
+      (field_declaration
+        (variable_declaration
+          type: (predefined_type)
+          (variable_declarator
+            name: (identifier)))))))

@@ -10,10 +10,8 @@ enum TokenType {
     INTERPOLATION_REGULAR_START,
     INTERPOLATION_VERBATIM_START,
     INTERPOLATION_RAW_START,
-    INTERPOLATION_START_QUOTE,
-    INTERPOLATION_END_QUOTE,
-    INTERPOLATION_OPEN_BRACE,
-    INTERPOLATION_CLOSE_BRACE,
+    INTERPOLATION_QUOTE,
+    INTERPOLATION_BRACE,
     INTERPOLATION_STRING_CONTENT,
     RAW_STRING_START,
     RAW_STRING_END,
@@ -21,27 +19,14 @@ enum TokenType {
     LAMBDA_PAREN_OPEN,
     CONDITIONAL_MEMBER_QUESTION,
     PREPROC_ELSE,
-    PREPROC_NEWLINE,
-    PREPROC_ARG,
-    PREPROC_TRAILING_TEXT,
-    PREPROC_PRAGMA_TEXT,
-    PREPROC_PRAGMA_WARNING_TEXT,
-    PREPROC_IF_NEWLINE,
-    PREPROC_ENDIF_NEWLINE,
+    LINE_END,
     SKIPPED_TEXT_HAZARD,
-    SKIPPED_TEXT_NEVER,
+    PREPROC_ARG,
+    LINE_TEXT,
+    NEVER,
     LESS_THAN,
-    DOCUMENTATION_COMMENT_TEXT,
-    DOCUMENTATION_COMMENT_CONTINUE,
-    DOCUMENTATION_COMMENT_END,
-    PREPROC_INVALID_TEXT,
-    PREPROC_UNEXPECTED_TEXT,
-    PREPROC_LINE_END,
-    TYPE_OPERAND_END,
-    DESTRUCTOR_IF,
+    LINE_CONTINUE,
     DESTRUCTOR_ENDIF,
-    INTERPOLATION_FORMAT_TEXT,
-    SEMI_AFTER_EXTRAS,
 };
 
 typedef enum {
@@ -844,7 +829,7 @@ static void mark_line_end(TSLexer *lexer) {
 }
 
 // 1: token found. 0: no '#' (only blanks skipped). -1: read past a '#' without a token.
-static int scan_preproc_conditional(TSLexer *lexer, const bool *valid_symbols, bool in_if) {
+static int scan_preproc_conditional(TSLexer *lexer, const bool *valid_symbols, bool in_if, bool can_start_if) {
     // Only at the first non-blank character of a line.
     bool saw_newline = false;
     uint32_t blanks = 0;
@@ -865,8 +850,8 @@ static int scan_preproc_conditional(TSLexer *lexer, const bool *valid_symbols, b
     size_t n = read_directive_word(lexer, word, sizeof word);
     // Zero-width markers keep directives as extras and limit parameter syntax to
     // the branch the compiler may skip. In recovery all symbols are valid.
-    if (!valid_symbols[OPT_SEMI] && valid_symbols[DESTRUCTOR_IF] && buf_equals(word, n, "if")) {
-        lexer->result_symbol = DESTRUCTOR_IF;
+    if (can_start_if && buf_equals(word, n, "if")) {
+        lexer->result_symbol = LINE_CONTINUE;
         return 1;
     }
     if (!valid_symbols[OPT_SEMI] && valid_symbols[DESTRUCTOR_ENDIF] && buf_equals(word, n, "endif")) {
@@ -916,7 +901,7 @@ static int scan_preproc_invalid_text(TSLexer *lexer) {
         advance(lexer);
         if (!blank) lexer->mark_end(lexer);
     }
-    lexer->result_symbol = PREPROC_INVALID_TEXT;
+    lexer->result_symbol = LINE_TEXT;
     return 1;
 }
 
@@ -1038,7 +1023,7 @@ static bool scan_interpolation_format_text(TSLexer *lexer, Interpolation *interp
         lexer->mark_end(lexer);
         found = true;
     }
-    lexer->result_symbol = INTERPOLATION_FORMAT_TEXT;
+    lexer->result_symbol = LINE_TEXT;
     return found;
 }
 
@@ -1052,15 +1037,15 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     // Inside a `documentation_comment`: the rest of a `///` line, then its line break, which
     // continues the comment when the next line starts with `///` and ends it otherwise. A line
     // starting `////` is an ordinary comment, so it ends the documentation comment too.
-    if (valid_symbols[DOCUMENTATION_COMMENT_END] &&
+    if (valid_symbols[LINE_END] && valid_symbols[LINE_CONTINUE] &&
         !(valid_symbols[OPT_SEMI] && valid_symbols[INTERPOLATION_REGULAR_START])) {
-        if (valid_symbols[DOCUMENTATION_COMMENT_TEXT] && !lexer->eof(lexer) && !is_line_break(lexer->lookahead)) {
+        if (valid_symbols[LINE_TEXT] && !lexer->eof(lexer) && !is_line_break(lexer->lookahead)) {
             while (!lexer->eof(lexer) && !is_line_break(lexer->lookahead)) advance(lexer);
             lexer->mark_end(lexer);
-            lexer->result_symbol = DOCUMENTATION_COMMENT_TEXT;
+            lexer->result_symbol = LINE_TEXT;
             return true;
         }
-        lexer->result_symbol = DOCUMENTATION_COMMENT_END;
+        lexer->result_symbol = LINE_END;
         if (lexer->eof(lexer)) return true;
         mark_line_end(lexer);
         while (is_line_space(lexer->lookahead) || lexer->lookahead == 0xFEFF) advance(lexer);
@@ -1068,98 +1053,100 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             if (lexer->lookahead != '/') return true;
             advance(lexer);
         }
-        if (lexer->lookahead != '/') lexer->result_symbol = DOCUMENTATION_COMMENT_CONTINUE;
+        if (lexer->lookahead != '/') lexer->result_symbol = LINE_CONTINUE;
         return true;
     }
 
     bool error_recovery = valid_symbols[OPT_SEMI] && valid_symbols[INTERPOLATION_REGULAR_START];
-    // A type or namespace may end here, with a `;` or without. Not after SEMI_AFTER_EXTRAS, where
+    // A type or namespace may end here, with a `;` or without. Not after LINE_CONTINUE, where
     // the `;` is known to follow.
-    bool semi_due = valid_symbols[OPT_SEMI] && valid_symbols[SEMI_AFTER_EXTRAS];
+    bool semi_due = valid_symbols[OPT_SEMI] && valid_symbols[LINE_CONTINUE];
+    // In interpolated text a quote ends the string and a brace opens a hole.
+    // Outside the text they open the string and close the hole, respectively.
+    bool in_interpolated_text = valid_symbols[INTERPOLATION_STRING_CONTENT];
     bool in_string = valid_symbols[RAW_STRING_END] || valid_symbols[RAW_STRING_CONTENT] ||
-                     valid_symbols[INTERPOLATION_START_QUOTE] || valid_symbols[INTERPOLATION_END_QUOTE] ||
-                     valid_symbols[INTERPOLATION_OPEN_BRACE] || valid_symbols[INTERPOLATION_CLOSE_BRACE] ||
-                     valid_symbols[INTERPOLATION_STRING_CONTENT];
+                     valid_symbols[INTERPOLATION_QUOTE] || valid_symbols[INTERPOLATION_BRACE] || in_interpolated_text;
 
     // Format text ends at `}`, or at a `"` that is not escaped. A clause can also be empty.
-    if (valid_symbols[INTERPOLATION_FORMAT_TEXT] && !error_recovery && scanner->interpolation_stack.size > 0) {
+    if (valid_symbols[LINE_TEXT] && valid_symbols[INTERPOLATION_BRACE] && !error_recovery &&
+        scanner->interpolation_stack.size > 0) {
         if (scan_interpolation_format_text(lexer, array_back(&scanner->interpolation_stack), scanner->if_depth > 0)) return true;
         if (lexer->lookahead != '}') return false;
     }
 
+    // The kind of directive line. The grammar marks the lines whose tokens would not tell them
+    // apart; see the shared tokens in its `externals`.
+    bool on_line = valid_symbols[LINE_END] && !error_recovery;
+    bool can_start_if = valid_symbols[LINE_CONTINUE] && valid_symbols[NEVER] && !error_recovery && !on_line;
+    bool prefix_operand = valid_symbols[LINE_CONTINUE] && valid_symbols[LAMBDA_PAREN_OPEN] && !error_recovery;
+    bool if_mark = on_line && valid_symbols[NEVER];
+    bool endif_mark = on_line && valid_symbols[DESTRUCTOR_ENDIF];
+    bool pragma_start = on_line && !endif_mark && valid_symbols[LINE_TEXT] && valid_symbols[PREPROC_ARG];
+    bool after_hash = if_mark && endif_mark;
+    bool if_line = if_mark && !endif_mark && !pragma_start;
+    bool endif_line = endif_mark && !if_mark;
+
     // A `#` alone on its line falls through to its newline.
-    if (valid_symbols[PREPROC_INVALID_TEXT] && !error_recovery) {
+    if (after_hash) {
         int found = scan_preproc_invalid_text(lexer);
         if (found != 0) return found > 0;
     }
 
     // Where an `#if` condition still needs an operand or `)`, nothing at the end of the line.
-    if (valid_symbols[PREPROC_LINE_END] && !error_recovery) {
+    if (valid_symbols[LINE_CONTINUE] && !valid_symbols[OPT_SEMI] && !prefix_operand && !can_start_if) {
         while (is_line_space(lexer->lookahead)) skip(lexer);
         if (lexer->eof(lexer) || is_line_break(lexer->lookahead)) {
             lexer->mark_end(lexer);
-            lexer->result_symbol = PREPROC_LINE_END;
+            lexer->result_symbol = LINE_CONTINUE;
             return true;
         }
     }
 
     // The newline that ends a directive line: any C# line break, `\r\n` as one. A comment before
     // it is left to the grammar. The newlines of `#if` and `#endif` lines keep `if_depth`.
-    bool newline_valid = valid_symbols[PREPROC_NEWLINE] || valid_symbols[PREPROC_IF_NEWLINE] ||
-                         valid_symbols[PREPROC_ENDIF_NEWLINE];
-    if (newline_valid && !error_recovery) {
+    if (on_line) {
         while (is_line_space(lexer->lookahead)) skip(lexer);
         if (is_line_break(lexer->lookahead) || lexer->eof(lexer)) {
             mark_line_end(lexer);
-            if (valid_symbols[PREPROC_IF_NEWLINE]) {
-                if (scanner->if_depth < 255) scanner->if_depth++;
-                lexer->result_symbol = PREPROC_IF_NEWLINE;
-            } else if (valid_symbols[PREPROC_ENDIF_NEWLINE]) {
-                if (scanner->if_depth > 0 && scanner->if_depth < 255) scanner->if_depth--;
-                lexer->result_symbol = PREPROC_ENDIF_NEWLINE;
-            } else {
-                lexer->result_symbol = PREPROC_NEWLINE;
-            }
+            if (if_line && scanner->if_depth < 255) scanner->if_depth++;
+            if (endif_line && scanner->if_depth > 0 && scanner->if_depth < 255) scanner->if_depth--;
+            lexer->result_symbol = LINE_END;
             return true;
         }
         // Text the `#if` condition or `#endif` can't take: anything but a `//` comment and, after
         // a condition, an operator or `)`.
-        if (valid_symbols[PREPROC_UNEXPECTED_TEXT] && !lexer->eof(lexer) && !is_line_break(lexer->lookahead)) {
+        if (valid_symbols[LINE_TEXT] && (if_line || endif_line)) {
             int32_t c = lexer->lookahead;
-            bool may_continue = valid_symbols[PREPROC_IF_NEWLINE] &&
-                                (c == '&' || c == '|' || c == '=' || c == '!' || c == ')');
-            if (!may_continue) {
+            bool may_continue = if_line && (c == '&' || c == '|' || c == '=' || c == '!' || c == ')');
+            if (may_continue) return false;
+            advance(lexer);
+            if (c == '/' && lexer->lookahead == '/') return false;
+            lexer->mark_end(lexer);
+            while (!lexer->eof(lexer) && !is_directive_line_end(lexer->lookahead)) {
+                bool blank = iswspace(lexer->lookahead);
                 advance(lexer);
-                if (c == '/' && lexer->lookahead == '/') return false;
-                lexer->mark_end(lexer);
-                while (!lexer->eof(lexer) && !is_directive_line_end(lexer->lookahead)) {
-                    bool blank = iswspace(lexer->lookahead);
-                    advance(lexer);
-                    if (!blank) lexer->mark_end(lexer);
-                }
-                lexer->result_symbol = PREPROC_UNEXPECTED_TEXT;
-                return true;
+                if (!blank) lexer->mark_end(lexer);
             }
+            lexer->result_symbol = LINE_TEXT;
+            return true;
         }
-        if (!valid_symbols[PREPROC_ARG] && !valid_symbols[PREPROC_TRAILING_TEXT] &&
-            !valid_symbols[PREPROC_PRAGMA_TEXT] && !valid_symbols[PREPROC_PRAGMA_WARNING_TEXT]) {
-            return false;
-        }
+        if (!valid_symbols[PREPROC_ARG] && !valid_symbols[LINE_TEXT]) return false;
     }
 
     // Check before the lambda and less-than scans skip leading line breaks.
     // Not inside string content, and not where the zero-width OPT_SEMI is due:
     // skipping blanks first would stretch the node before it. The directive is
-    // then scanned on the next call. SKIPPED_TEXT_NEVER is valid inside a plain or verbatim
-    // string, whose content the grammar lexes itself: an `#else` line there is text.
+    // then scanned on the next call. Inside a plain or verbatim string, an
+    // `#else` line is text. LESS_THAN distinguishes the other use of NEVER
+    // after a type name, where directives and comments still apply.
     // An orphan #else or #elif is a single preproc_invalid line. Without an
     // enclosing #if there is no matching #endif to stop the skipped section.
     // An unsafe finalizer can start its first #if at depth zero.
+    bool in_plain_string = valid_symbols[NEVER] && !valid_symbols[LESS_THAN] && !can_start_if && !on_line;
     bool in_if = scanner->if_depth > 0;
-    bool can_start_if = valid_symbols[DESTRUCTOR_IF] && !error_recovery;
     if ((in_if || can_start_if) && valid_symbols[PREPROC_ELSE] &&
-        (error_recovery || (!in_string && !semi_due && !valid_symbols[SKIPPED_TEXT_NEVER]))) {
-        int found = scan_preproc_conditional(lexer, valid_symbols, in_if);
+        (error_recovery || (!in_string && !semi_due && !in_plain_string))) {
+        int found = scan_preproc_conditional(lexer, valid_symbols, in_if, can_start_if);
         if (found > 0) return true;
         if (found < 0) return false;
     }
@@ -1184,12 +1171,47 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         }
     }
 
+    // Give recovery a complete operand before a likely statement block. On
+    // failure the internal lexer must rescan the word, including any keyword.
+    if (prefix_operand) {
+        while (is_extras_space(lexer->lookahead)) skip(lexer);
+        if (is_id_start(lexer->lookahead)) {
+            char word[8];
+            size_t n = consume_identifier_into(lexer, word, sizeof word);
+            lexer->mark_end(lexer);
+            while (is_extras_space(lexer->lookahead)) advance(lexer);
+            if (lexer->lookahead != '{') return false;
+            // These keywords can introduce a block or an initializer themselves.
+            if (buf_equals(word, n, "new") || buf_equals(word, n, "delegate") ||
+                buf_equals(word, n, "await") || buf_equals(word, n, "throw") || buf_equals(word, n, "ref")) return false;
+            advance(lexer);
+            while (is_extras_space(lexer->lookahead)) advance(lexer);
+            // An empty block or a simple statement on the first nonblank
+            // line. Leave expression lists and initializer suffixes to the lexer.
+            if (lexer->lookahead != '}') {
+                while (lexer->lookahead != ';') {
+                    if (lexer->eof(lexer) || is_line_break(lexer->lookahead) || lexer->lookahead == '}') return false;
+                    advance(lexer);
+                }
+                advance(lexer);
+                while (is_extras_space(lexer->lookahead)) advance(lexer);
+                if (lexer->lookahead != '}') return false;
+            }
+            advance(lexer);
+            while (is_extras_space(lexer->lookahead)) advance(lexer);
+            if (!lexer->eof(lexer) && lexer->lookahead != '}' && lexer->lookahead != '#' &&
+                !is_id_start(lexer->lookahead)) return false;
+            lexer->result_symbol = LINE_CONTINUE;
+            return true;
+        }
+    }
+
     // A `<` that can only be less-than: see `type_argument_list_is_ruled_out`. Any other `<` is
     // left to the grammar. Not where the zero-width OPT_SEMI is due (it comes first), and
     // whitespace is skipped only outside string holes, whose closing brace token takes the
     // whitespace before it. After `as` or `is`, let the grammar finish the type
     // even if another `>` follows it, as in `o as Box<int> > limit`.
-    if (valid_symbols[LESS_THAN] && !valid_symbols[TYPE_OPERAND_END] && !error_recovery && !valid_symbols[OPT_SEMI]) {
+    if (valid_symbols[LESS_THAN] && !valid_symbols[NEVER] && !error_recovery && !valid_symbols[OPT_SEMI]) {
         if (!in_string) {
             while (is_extras_space(lexer->lookahead)) skip(lexer);
         }
@@ -1208,32 +1230,22 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         return false;
     }
 
-    if (valid_symbols[PREPROC_ARG]) {
+    if (valid_symbols[PREPROC_ARG] && !valid_symbols[LINE_TEXT]) {
         lexer->result_symbol = PREPROC_ARG;
         return scan_preproc_arg(lexer);
     }
 
-    if (valid_symbols[PREPROC_PRAGMA_TEXT]) {
-        lexer->result_symbol = PREPROC_PRAGMA_TEXT;
-        return scan_pragma_text(lexer, PRAGMA_KINDS);
-    }
-
-    if (valid_symbols[PREPROC_PRAGMA_WARNING_TEXT]) {
-        lexer->result_symbol = PREPROC_PRAGMA_WARNING_TEXT;
-        return scan_pragma_text(lexer, PRAGMA_WARNING_ACTIONS);
-    }
-
-    if (valid_symbols[PREPROC_TRAILING_TEXT]) {
-        lexer->result_symbol = PREPROC_TRAILING_TEXT;
-        return scan_pragma_text(lexer, NULL);
+    if (valid_symbols[LINE_TEXT] && !in_string) {
+        lexer->result_symbol = LINE_TEXT;
+        return scan_pragma_text(lexer, !pragma_start ? NULL : if_mark ? PRAGMA_WARNING_ACTIONS : PRAGMA_KINDS);
     }
 
     // A `/* */` comment that hides a branch-ending directive line: see `DirectiveLines`. Every
     // other comment is left to the grammar's own `comment` token (this returns false). Not inside
     // string content, and not where the zero-width OPT_SEMI is due: that token comes first, and
-    // the scan runs again in the next state. SKIPPED_TEXT_NEVER is valid inside a plain string,
+    // the scan runs again in the next state. Skip the check inside a plain string,
     // whose content the grammar lexes itself: there `"/*"` is text.
-    if (scanner->if_depth > 0 && !in_string && !semi_due && !valid_symbols[SKIPPED_TEXT_NEVER]) {
+    if (scanner->if_depth > 0 && !in_string && !semi_due && !in_plain_string) {
         while (is_extras_space(lexer->lookahead)) {
             skip(lexer);
         }
@@ -1276,7 +1288,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             // Without a `;`, they come after the declaration, not inside it.
             if (!semi_due) return false;
             if (skip_extras(lexer, line_start) && lexer->lookahead == ';') {
-                lexer->result_symbol = SEMI_AFTER_EXTRAS;
+                lexer->result_symbol = LINE_CONTINUE;
             }
         }
         return true;
@@ -1370,6 +1382,27 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             dollar_advanced++;
         }
 
+        // A missing opening quote in `$text {value}"` can make recovery treat
+        // the closing quote as the start of a string spanning the next statement.
+        // Only do this for a nonempty hole. With `{}` the braces can be a block.
+        // Keep the dollar as a separate token. Without an opening quote there
+        // is no interpolation to push onto the scanner stack.
+        if (dollar_advanced == 1 && !is_verbatim && valid_symbols[INTERPOLATION_REGULAR_START] &&
+            is_id_start(lexer->lookahead)) {
+            lexer->mark_end(lexer);
+            while (is_id_continue(lexer->lookahead)) advance(lexer);
+            while (is_line_space(lexer->lookahead)) advance(lexer);
+            if (lexer->lookahead != '{') return false;
+            advance(lexer);
+            if (lexer->lookahead == '}') return false;
+            while (lexer->lookahead != '}') {
+                if (lexer->eof(lexer) || is_line_break(lexer->lookahead) || lexer->lookahead == '{') return false;
+                advance(lexer);
+            }
+            lexer->result_symbol = INTERPOLATION_REGULAR_START;
+            return true;
+        }
+
         if (dollar_advanced > 0 && (lexer->lookahead == '"' || lexer->lookahead == '@')) {
             lexer->result_symbol = INTERPOLATION_REGULAR_START;
             Interpolation interpolation = {
@@ -1422,7 +1455,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         }
     }
 
-    if (valid_symbols[INTERPOLATION_START_QUOTE] && scanner->interpolation_stack.size > 0) {
+    if (valid_symbols[INTERPOLATION_QUOTE] && !in_interpolated_text && scanner->interpolation_stack.size > 0) {
         Interpolation *current_interpolation = array_back(&scanner->interpolation_stack);
 
         if (is_verbatim(current_interpolation) || is_regular(current_interpolation)) {
@@ -1437,11 +1470,11 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             }
         }
 
-        lexer->result_symbol = INTERPOLATION_START_QUOTE;
+        lexer->result_symbol = INTERPOLATION_QUOTE;
         return current_interpolation->quote_count > 0;
     }
 
-    if (valid_symbols[INTERPOLATION_END_QUOTE] && scanner->interpolation_stack.size > 0) {
+    if (valid_symbols[INTERPOLATION_QUOTE] && scanner->interpolation_stack.size > 0) {
         Interpolation *current_interpolation = array_back(&scanner->interpolation_stack);
 
         // Verbatim or raw content that leaves an `#if` open (see `DirectiveLines`): the string
@@ -1461,7 +1494,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             }
 
             if (quote_count == current_interpolation->quote_count) {
-                lexer->result_symbol = INTERPOLATION_END_QUOTE;
+                lexer->result_symbol = INTERPOLATION_QUOTE;
                 (void)array_pop(&scanner->interpolation_stack);
                 return true;
             }
@@ -1474,7 +1507,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             // nothing, and the content then ran past the real end of the string.
             advance(lexer);
             if (!is_verbatim(current_interpolation) || lexer->lookahead != '"') {
-                lexer->result_symbol = INTERPOLATION_END_QUOTE;
+                lexer->result_symbol = INTERPOLATION_QUOTE;
                 (void)array_pop(&scanner->interpolation_stack);
                 return true;
             }
@@ -1486,7 +1519,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
 
     // A brace token never starts after quotes taken above: those quotes are string content, and a
     // brace token here would span them (`$@"{a}""{b}"` read `""{` as the hole's brace).
-    if (valid_symbols[INTERPOLATION_OPEN_BRACE] && scanner->interpolation_stack.size > 0 && !did_advance) {
+    if (valid_symbols[INTERPOLATION_BRACE] && in_interpolated_text && scanner->interpolation_stack.size > 0 && !did_advance) {
         Interpolation *current_interpolation = array_back(&scanner->interpolation_stack);
 
         // In a raw string, a hole opens with the LAST `$`-count braces of a run, and any braces
@@ -1503,10 +1536,9 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
                 lexer->mark_end(lexer);
                 current_interpolation->open_brace_count = run;
                 current_interpolation->directive_line_start = false;
-                lexer->result_symbol = INTERPOLATION_OPEN_BRACE;
+                lexer->result_symbol = INTERPOLATION_BRACE;
                 return true;
             }
-            if (!valid_symbols[INTERPOLATION_STRING_CONTENT]) return false;
             if (run > current_interpolation->dollar_count) {
                 // Just the first brace, which was marked above; the next scan starts one brace on.
                 lexer->result_symbol = INTERPOLATION_STRING_CONTENT;
@@ -1525,12 +1557,12 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             (brace_advanced == 0 || lexer->lookahead != '{')) {
             current_interpolation->open_brace_count = brace_advanced;
             current_interpolation->directive_line_start = false;
-            lexer->result_symbol = INTERPOLATION_OPEN_BRACE;
+            lexer->result_symbol = INTERPOLATION_BRACE;
             return true;
         }
     }
 
-    if (valid_symbols[INTERPOLATION_CLOSE_BRACE] && scanner->interpolation_stack.size > 0 && !did_advance) {
+    if (valid_symbols[INTERPOLATION_BRACE] && !in_interpolated_text && scanner->interpolation_stack.size > 0 && !did_advance) {
         uint8_t brace_advanced = 0;
         Interpolation *current_interpolation = array_back(&scanner->interpolation_stack);
 
@@ -1552,7 +1584,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
 
             if (brace_advanced == current_interpolation->open_brace_count) {
                 current_interpolation->open_brace_count = 0;
-                lexer->result_symbol = INTERPOLATION_CLOSE_BRACE;
+                lexer->result_symbol = INTERPOLATION_BRACE;
                 return true;
             }
         }
@@ -1560,7 +1592,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         return false;
     }
 
-    if (valid_symbols[INTERPOLATION_STRING_CONTENT] && scanner->interpolation_stack.size > 0) {
+    if (in_interpolated_text && scanner->interpolation_stack.size > 0) {
         lexer->result_symbol = INTERPOLATION_STRING_CONTENT;
         Interpolation *current_interpolation = array_back(&scanner->interpolation_stack);
         // Verbatim and raw content can span lines: checked as a comment is (see `DirectiveLines`).

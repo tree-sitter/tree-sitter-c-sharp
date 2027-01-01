@@ -55,3 +55,19 @@ test("skipping extras leaves only the code around a directive", () => {
   assert.deepEqual(code(limit), ["identifier", "=", "integer_literal"]);
   assert.deepEqual(code(wrapped), ["(", "integer_literal", ")"]);
 });
+
+test("directive names stop at punctuation but not inside identifiers", () => {
+  for (const name of ["region", "endregion", "error"]) {
+    const source = `#${name}…text\nclass C {}`;
+    const directive = parser.parse(source).rootNode.child(0).namedChild(0);
+    assert.equal(directive.type, `preproc_${name}`);
+    assert.equal(directive.child(0).text, name);
+    assert.equal(directive.namedChild(0).text, "…text");
+
+    for (const suffix of ["x", "é", "\\u0061"]) {
+      const root = parser.parse(`#${name}${suffix}\nclass C {}`).rootNode;
+      assert.equal(root.descendantsOfType(`preproc_${name}`).length, 0);
+      assert.equal(root.lastNamedChild.type, "class_declaration");
+    }
+  }
+});

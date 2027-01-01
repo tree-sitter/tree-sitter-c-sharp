@@ -73,13 +73,13 @@ export default grammar({
     // After `*(T*)p++`, an access extends the operand (`->q`) and anything else ends it (`+ 1`).
     [$.non_lvalue_expression, $._pointer_cast_postfix_operand],
     // C# 15: `union` is contextual — `union Pet(...)` vs. an identifier named `union`.
-    [$._union_head, $._reserved_identifier],
+    [$._union_head, $.identifier],
     // C# 15: `unsafe (int, int) Local()` (modifier) vs. `unsafe(expr)`.
     [$.modifier, $.unsafe_expression],
     // Both `extern unsafe` and `unsafe extern` can also introduce ordinary members.
     [$.modifier, $.destructor_declaration],
     // C# 15: `[with(...), ...]` (with_element) vs. an identifier named `with`.
-    [$.with_element, $._reserved_identifier],
+    [$.with_element, $.identifier],
 
     // After `a?.b`, a `?` either continues the access (`a?.b?[0]`) or starts
     // the branches of a conditional expression (`a?.b ? [0] : c`).
@@ -120,16 +120,16 @@ export default grammar({
     [$.spread_element, $._range_tail],
     [$._list_pattern_body, $.collection_expression],
 
-    [$._reserved_identifier, $.modifier],
-    [$._reserved_identifier, $.scoped_type],
-    [$._reserved_identifier, $.implicit_type],
-    [$._reserved_identifier, $.from_clause],
-    [$._reserved_identifier, $.implicit_type, $.var_pattern],
-    [$._reserved_identifier, $.type_parameter_constraint],
-    [$._reserved_identifier, $.parameter, $.scoped_type],
-    [$._reserved_identifier, $._conditional_parameter, $.scoped_type],
-    [$._reserved_identifier, $.parameter],
-    [$._record_declaration_initializer, $._reserved_identifier],
+    [$.identifier, $.modifier],
+    [$.identifier, $.scoped_type],
+    [$.identifier, $.implicit_type],
+    [$.identifier, $.from_clause],
+    [$.identifier, $.implicit_type, $.var_pattern],
+    [$.identifier, $.type_parameter_constraint],
+    [$.identifier, $.parameter, $.scoped_type],
+    [$.identifier, $._conditional_parameter, $.scoped_type],
+    [$.identifier, $.parameter],
+    [$._record_declaration_initializer, $.identifier],
     [$._simple_name, $.parameter],
     [$.tuple_element, $.parameter, $.declaration_expression],
     [$.parameter, $.tuple_element],
@@ -144,7 +144,7 @@ export default grammar({
     // `scoped` can be a parameter modifier, a scoped_type, or a
     // reserved identifier (when there's no further type). Keep all
     // three alive until later tokens disambiguate.
-    [$.receiver_parameter, $.scoped_type, $._reserved_identifier],
+    [$.receiver_parameter, $.scoped_type, $.identifier],
   ],
 
   externals: $ => [
@@ -152,10 +152,8 @@ export default grammar({
     $.interpolation_regular_start,
     $.interpolation_verbatim_start,
     $.interpolation_raw_start,
-    $.interpolation_start_quote,
-    $.interpolation_end_quote,
-    $.interpolation_open_brace,
-    $.interpolation_close_brace,
+    $._interpolation_quote,
+    $.interpolation_brace,
     $.interpolation_string_content,
     $.raw_string_start,
     $.raw_string_end,
@@ -167,64 +165,51 @@ export default grammar({
     $._conditional_member_question,
     // From an `#elif` or `#else` line up to the matching `#endif`, unparsed.
     $.preproc_else,
-    // The newline that ends a directive line.
-    $._preproc_newline,
-    // The rest of a directive line. C# has no delimited comment on a
-    // directive line, so `/*` is plain text here and must not start a
-    // comment that hides the lines after it.
-    $.preproc_arg,
-    // Text after a complete `#pragma`, read only when it cannot start the
-    // warning list: not a word, number or `,`.
-    $._preproc_trailing_text,
-    // Text in place of a `#pragma` kind, read only when it does not start
-    // with `warning` or `checksum`.
-    $._preproc_pragma_text,
-    // Text in place of a `#pragma warning` action, read only when it does not
-    // start with `disable` or `restore`.
-    $._preproc_pragma_warning_text,
-    // The newlines that end an `#if` and an `#endif` line. The scanner counts the
-    // `#if` blocks it is inside from them, which `_skipped_text_hazard` needs.
-    $._preproc_if_newline,
-    $._preproc_endif_newline,
-    // The start of a `_skipped_text`, which can never complete. Inside the first
-    // branch of an `#if`, the scanner returns it for a `/* */` comment, a verbatim or
-    // raw string, or the content of an interpolated verbatim or raw string that holds
-    // an `#else`, `#elif` or `#endif` line it did not open, or leaves an `#if` open.
-    // When the compiler skips that branch it reads only directive lines, so that line
-    // ends the branch and the text after it is code: no single tree is right.
+    // Each external token adds a column to every dense row, so the tokens of directive lines are
+    // shared. The scanner tells their uses apart by the other tokens valid in the same state. Where
+    // those do not differ, the grammar adds `_never`, `_destructor_endif` or
+    // `preproc_arg` as a marker.
+    //
+    // The line break that ends a directive line, or the last line of a `documentation_comment`.
+    // The scanner counts the `#if` blocks it is inside from the ends of `#if` and `#endif` lines.
+    $._line_end,
+    // The start of text that hides a branch-ending directive, which can never complete.
+    // Inside the first branch of an `#if`, that is a `/* */` comment, a verbatim or raw string, or
+    // the content of an interpolated verbatim or raw string that holds an `#else`, `#elif` or
+    // `#endif` line it did not open, or leaves an `#if` open. When the compiler skips that branch
+    // it reads only directive lines, so that line ends the branch and the text after it is code:
+    // no single tree is right, and the text is always an ERROR.
     $._skipped_text_hazard,
-    // Never returned: what makes `_skipped_text` an error wherever it starts.
-    $._skipped_text_never,
+    // The rest of a directive line, where `/*` is plain text and cannot start a comment.
+    $.preproc_arg,
+    // Other text the grammar does not parse:
+    // - after a complete `#pragma`, when it cannot start the warning list (not a word, number
+    //   or `,`), and unexpected text after an `#if` condition or `#endif`;
+    // - in place of a `#pragma` kind, when it does not start with `warning` or `checksum`;
+    // - in place of a `#pragma warning` action, when it does not start with `disable` or `restore`;
+    // - the rest of a directive line whose name is not a directive, from that name on;
+    // - the rest of a `///` line, up to but not including its line break;
+    // - an interpolation's format clause, up to its `}`. Read by the scanner because only it knows
+    //   whether a `"` is escaped, and so that `//` does not start a comment.
+    $._line_text,
+    // Never returned. Keeps a production from completing while exposing its
+    // context to the scanner without adding separate tokens for each use.
+    $._never,
     // A `<` that can only be less-than. Where `<` could also start type arguments, the scanner
     // reads ahead (C# spec, "Grammar ambiguities"): when the list is well-formed but is followed
     // by another `>` or by the start of an operand the spec does not let follow a type argument
     // list (a literal, unary `+`, `-`, `!`, `~` or `*`), the compiler reads `<` and `>` as
     // operators. So `A < X >> B` is `A < (X >> B)`, not `(A<X>) > B`.
     $._less_than,
-    // The rest of a `///` line, up to but not including its line break.
-    $._documentation_comment_text,
-    // The line break between two `///` lines, given only when the next line starts with `///`
-    // and not `////`.
-    $._documentation_comment_continue,
-    // The line break after the last `///` line, or nothing at the end of the file.
-    $._documentation_comment_end,
-    // The rest of a directive line whose name is not a directive, from that name on.
-    $._preproc_invalid_text,
-    // Text after a complete `#if` condition or after `#endif`, up to the end of the line.
-    $._preproc_unexpected_text,
-    // Nothing, at the end of an `#if` line, where its condition still needs an operand or `)`.
-    $._preproc_line_end,
-    // Never returned. When a name can end the type after `as` or `is`, leave
-    // its type arguments to the grammar even before an operator.
-    $._type_operand_end,
-    // Zero-width markers before directives inside an unsafe finalizer parameter list.
-    $._destructor_if,
+    // In a `documentation_comment`, the line break between two `///` lines, given only when the next
+    // line starts with `///` and not `////`. In an `#if` condition, nothing, at the end of the line,
+    // where it still needs an operand or `)`. In `_declaration_end`, a zero-width marker before
+    // comments or directives known to precede a semicolon. In an unsafe finalizer,
+    // it marks the opening `#if`. After a prefix operator, it can stand for a bare
+    // identifier just before a block during recovery.
+    $._line_continue,
+    // Zero-width marker before `#endif` in an unsafe finalizer parameter list.
     $._destructor_endif,
-    // The text of an interpolation's format clause, up to its `}`. Read by the scanner because
-    // only it knows whether a `"` is escaped, and so that `//` does not start a comment.
-    $._interpolation_format_text,
-    // Nothing, at a comment or directive that comes before the `;` ending a type or namespace.
-    $._semi_after_extras,
   ],
 
   extras: $ => [
@@ -236,6 +221,25 @@ export default grammar({
   ],
 
   inline: $ => [
+    // Each helper adds a column to every dense row. Inlining these saves
+    // more space in those rows than the additional states cost.
+    $._ordering,
+    $._union_body,
+    $._join_header,
+    $._out_argument,
+    $._switch_expression_arm_tail,
+    $._for_update,
+    $._using_alias_type,
+    $._struct_keyword,
+    $._conversion_operator_tail,
+    $._declaration_end,
+    $._extension_tail,
+    $._event_body,
+    $._indexer_body,
+    $._property_tail,
+    $._method_body,
+    $._jump_statement_tail,
+    $._reserved_identifier,
     $._expression_statement_expression,
     $._join_body,
     $._preproc_expression,
@@ -245,7 +249,6 @@ export default grammar({
     $._query_clause,
     $._top_level_item,
     $._switch_expression_body,
-    $._ref_base_type,
     $._scoped_base_type,
     $._query_body,
     $._lambda_parameters,
@@ -259,6 +262,7 @@ export default grammar({
     $._top_level_item_no_statement,
     $._conditional_binding_operand,
     $._conditional_binding,
+    $._property_default,
   ],
 
   precedences: $ => [
@@ -277,6 +281,12 @@ export default grammar({
     $.type_declaration,
     $.pattern,
   ],
+
+  reserved: {
+    global: _ => [],
+    // Only the recovery path in _foreach_target needs this restriction.
+    after_into: _ => ['in'],
+  },
 
   word: $ => $._identifier_token,
 
@@ -303,6 +313,8 @@ export default grammar({
 
     extern_alias_directive: $ => prec(1, seq('extern', 'alias', field('name', $.identifier), ';')),
 
+    _using_alias_type: $ => seq('=', $.type),
+
     using_directive: $ => seq(
       optional('global'),
       'using',
@@ -310,8 +322,7 @@ export default grammar({
         seq(
           optional('unsafe'),
           field('name', $.identifier),
-          '=',
-          $.type,
+          $._using_alias_type,
         ),
         seq(
           repeat(choice('static', 'unsafe')),
@@ -325,9 +336,13 @@ export default grammar({
       '[',
       choice('assembly', 'module'),
       ':',
+      $._attributes,
+      ']',
+    ),
+
+    _attributes: $ => seq(
       commaSep1($.attribute),
       optional(','),
-      ']',
     ),
 
     attribute: $ => seq(
@@ -349,8 +364,7 @@ export default grammar({
     attribute_list: $ => seq(
       '[',
       optional($.attribute_target_specifier),
-      commaSep1($.attribute),
-      optional(','),
+      $._attributes,
       ']',
     ),
 
@@ -424,14 +438,18 @@ export default grammar({
       $._declaration_list_body,
     ),
 
-    _struct_declaration_initializer: $ => seq(
-      repeat($.attribute_list),
-      repeat($.modifier),
+    _struct_keyword: $ => seq(
       // C# requires `partial` to be the LAST modifier before the type keyword,
       // so the legal order is `ref partial struct`. A modifier after `ref` is a
       // `modifier` node, like the ones before it.
       optional(seq('ref', repeat($.modifier))),
       'struct',
+    ),
+
+    _struct_declaration_initializer: $ => seq(
+      repeat($.attribute_list),
+      repeat($.modifier),
+      $._struct_keyword,
       field('name', $.identifier),
       repeat(choice($.type_parameter_list, $.parameter_list, $.base_list)),
       repeat($.type_parameter_constraints_clause),
@@ -520,10 +538,14 @@ export default grammar({
     //     : attributes? struct_modifier* 'partial'? 'union' identifier type_parameter_list?
     //       ('(' case_types ')')? struct_interfaces? type_parameter_constraints_clause*
     //       ('{' struct_member_declaration* '}' | ';')
-    union_declaration: $ => prec.dynamic(1, seq(
+    _union_start: $ => seq(
       repeat($.attribute_list),
       repeat($.modifier),
       $._union_head,
+    ),
+
+    union_declaration: $ => prec.dynamic(1, seq(
+      $._union_start,
       $._union_body,
     )),
 
@@ -625,6 +647,10 @@ export default grammar({
       repeat($.attribute_list),
       repeat($.modifier),
       field('type', $.type),
+      $._operator_declaration_tail,
+    ),
+
+    _operator_declaration_tail: $ => seq(
       optional($.explicit_interface_specifier),
       'operator',
       optional('checked'),
@@ -662,6 +688,10 @@ export default grammar({
         'implicit',
         'explicit',
       ),
+      $._conversion_operator_tail,
+    ),
+
+    _conversion_operator_tail: $ => seq(
       repeat1(choice( // Intentionally structured this way for grammar size
         $.explicit_interface_specifier,
         'operator',
@@ -676,7 +706,7 @@ export default grammar({
     // directives before it once, and not again after each of them.
     _declaration_end: $ => choice(
       $._optional_semi,
-      seq($._semi_after_extras, $._optional_semi),
+      seq($._line_continue, $._optional_semi),
     ),
 
     declaration_list: $ => seq(
@@ -728,12 +758,16 @@ export default grammar({
       repeat($.attribute_list),
       'extension',
       optional($.type_parameter_list),
+      $._extension_tail,
+    )),
+
+    _extension_tail: $ => seq(
       '(',
       $.receiver_parameter,
       ')',
       repeat($.type_parameter_constraints_clause),
       $.extension_body,
-    )),
+    ),
 
     receiver_parameter: $ => seq(
       repeat($.attribute_list),
@@ -799,32 +833,40 @@ export default grammar({
       $._function_body,
     ),
 
+    _explicit_method_signature: $ => seq(
+      optional($.explicit_interface_specifier),
+      $._method_signature,
+    ),
+
     method_declaration: $ => seq(
       repeat($.attribute_list),
       repeat($.modifier),
       field('returns', $.type),
-      optional($.explicit_interface_specifier),
-      $._method_signature,
+      $._explicit_method_signature,
       $._method_body,
     ),
 
-    event_declaration: $ => seq(
+    _event_body: $ => choice(
+      field('accessors', $.accessor_list),
+      ';',
+    ),
+
+    _event_start: $ => seq(
       repeat($.attribute_list),
       repeat($.modifier),
       'event',
+    ),
+
+    event_declaration: $ => seq(
+      $._event_start,
       field('type', $.type),
       optional($.explicit_interface_specifier),
       field('name', $.identifier),
-      choice(
-        field('accessors', $.accessor_list),
-        ';',
-      ),
+      $._event_body,
     ),
 
     event_field_declaration: $ => prec.dynamic(1, seq(
-      repeat($.attribute_list),
-      repeat($.modifier),
-      'event',
+      $._event_start,
       $.variable_declaration,
       ';',
     )),
@@ -842,17 +884,20 @@ export default grammar({
       $._function_body,
     ),
 
+    _indexer_this: $ => seq(optional($.explicit_interface_specifier), 'this'),
+
+    _indexer_body: $ => choice(
+      field('accessors', $.accessor_list),
+      seq(field('value', $.arrow_expression_clause), ';'),
+    ),
+
     indexer_declaration: $ => seq(
       repeat($.attribute_list),
       repeat($.modifier),
       field('type', $.type),
-      optional($.explicit_interface_specifier),
-      'this',
+      $._indexer_this,
       field('parameters', $.bracketed_parameter_list),
-      choice(
-        field('accessors', $.accessor_list),
-        seq(field('value', $.arrow_expression_clause), ';'),
-      ),
+      $._indexer_body,
     ),
 
     bracketed_parameter_list: $ => seq(
@@ -865,18 +910,21 @@ export default grammar({
       repeat($.attribute_list),
       repeat($.modifier),
       field('type', $.type),
+      $._property_tail,
+    ),
+
+    _property_tail: $ => seq(
       optional($.explicit_interface_specifier),
       field('name', $.identifier),
-      choice(
-        seq(
-          field('accessors', $.accessor_list),
-          optional($._property_default),
-        ),
-        seq(
-          field('value', $.arrow_expression_clause),
-          ';',
-        ),
+      $._property_body,
+    ),
+
+    _property_body: $ => choice(
+      seq(
+        field('accessors', $.accessor_list),
+        optional($._property_default),
       ),
+      seq(field('value', $.arrow_expression_clause), ';'),
     ),
 
     _property_default: $ => seq('=', field('value', $.expression), ';'),
@@ -893,7 +941,8 @@ export default grammar({
     _unsafe_destructor_parameters: $ => seq(
       '(',
       repeat(seq(
-        $._destructor_if,
+        // The _never alternative distinguishes this use from a missing #if operand.
+        choice($._line_continue, $._never),
         sep(choice(alias($._conditional_parameter, $.parameter), $._parameter_array), ','),
         $._destructor_endif,
       )),
@@ -918,15 +967,17 @@ export default grammar({
 
     _conditional_parameter: $ => seq(
       parameterDeclaration($),
-      optional(seq('=', choice(
-        $.literal,
-        $.identifier,
-        $.default_expression,
-        $.member_access_expression,
-        $.invocation_expression,
-        $.parenthesized_expression,
-      ))),
+      optional($._conditional_parameter_default),
     ),
+
+    _conditional_parameter_default: $ => seq('=', choice(
+      $.literal,
+      $.identifier,
+      $.default_expression,
+      $.member_access_expression,
+      $.invocation_expression,
+      $.parenthesized_expression,
+    )),
 
     parameter: $ => seq(parameterDeclaration($), optional($._variable_initializer)),
 
@@ -1115,6 +1166,10 @@ export default grammar({
       'delegate',
       '*',
       optional($.calling_convention),
+      $._function_pointer_parameters,
+    ),
+
+    _function_pointer_parameters: $ => seq(
       '<',
       repeat(seq($.function_pointer_parameter, ',')),
       field('returns', $.type),
@@ -1141,7 +1196,9 @@ export default grammar({
 
     function_pointer_parameter: $ => seq(
       optional(choice('ref', 'out', 'in', seq('ref', 'readonly'))),
-      field('type', $._ref_base_type),
+      // Keep names, arrays and nested function pointers separate until the comma.
+      // Reducing them early can discard the parameter when the comma is missing.
+      field('type', choice($._ref_base_type, $._name, $.array_type, $.function_pointer_type)),
     ),
 
     predefined_type: _ => token(choice(
@@ -1173,11 +1230,8 @@ export default grammar({
 
     _ref_base_type: $ => choice(
       $.implicit_type,
-      $._name,
       $.nullable_type,
-      $.array_type,
       $.pointer_type,
-      $.function_pointer_type,
       $.predefined_type,
       $.tuple_type,
     ),
@@ -1256,6 +1310,10 @@ export default grammar({
         alias($._var_deconstruction_assignment, $.assignment_expression),
         // `a?.b();` is a call statement, with the call inside the access.
         $.conditional_access_expression,
+        // The grammar treats `new T[n];` as object creation in a statement.
+        // This unreachable path keeps its state separate from array creation
+        // in a query, preserving the missing `]` in `[from x in xs select x;`.
+        seq($.object_creation_expression, 'in', $._never),
       ),
       ';',
     ),
@@ -1410,6 +1468,17 @@ export default grammar({
       // `foreach (var (k, v) in d)` declares, unlike the call `var(k, v)`.
       field('left', prec.dynamic(2, alias($._var_deconstruction, $.declaration_expression))),
       field('left', $.expression),
+      // These paths never complete. The in/into and or/orderby conflicts otherwise
+      // duplicate expression states between foreach targets and queries. Leave bare
+      // names out so a missing `from` doesn't turn `x in xs` into a typed lambda.
+      seq(
+        field('left', $.non_lvalue_expression),
+        'into',
+        // In `foreach ([] into in xs)`, keep `in` available to resume the loop.
+        reserved('after_into', $._identifier_token),
+        $._never,
+      ),
+      prec(-1, seq(field('left', $.query_expression), 'or', $._never)),
     ),
 
     goto_statement: $ => seq(
@@ -1863,7 +1932,7 @@ export default grammar({
       choice('++', '--', '!'),
     )),
 
-    prefix_unary_expression: $ => prec(PREC.UNARY, seq(
+    _prefix_operator: _ => choice(
       // `&` and `*` are intentionally NOT in this choice list:
       //   * `&` → `_address_of_expression` (operand restricted to lvalue
       //           — see comment on that rule for the #413 rationale)
@@ -1875,8 +1944,19 @@ export default grammar({
       // `+`, `-` and `^` are also binary operators. As in Roslyn, they are binary
       // after a name in parentheses: `(a) - 1` subtracts. A type that cannot be an
       // expression is still a cast: `(int) - 1`.
-      choice('++', '--', prec.dynamic(-6, choice('+', '-', '^')), '!', '~'),
-      $.expression,
+      prec.dynamic(-6, choice('+', '-', '^')), '!', '~',
+    ),
+
+    prefix_unary_expression: $ => prec(PREC.UNARY, seq(
+      // Keep step operators explicit so an incomplete operand after a pointer
+      // cast can recover without consuming the following statement.
+      choice('++', '--', $._prefix_operator),
+      // In `for (...; ++i {}`, finish the operand before the block so recovery
+      // can insert `)` instead of taking `{}` as an initializer expression.
+      choice(
+        $.expression,
+        alias($._line_continue, $.identifier),
+      ),
     )),
 
     // The negative dynamic precedence keeps `(a) * b` a multiplication rather than
@@ -1901,9 +1981,15 @@ export default grammar({
       $.lvalue_expression,
     )),
 
-    _pointer_cast_expression: $ => prec(PREC.CAST, seq(
+    // Share the cast prefix across operands. Keeping ')' in the outer rule lets
+    // recovery retain the operand when a nested cast is missing its opening '('.
+    _pointer_cast_prefix: $ => prec(PREC.CAST, seq(
       '(',
       field('type', $.pointer_type),
+    )),
+
+    _pointer_cast_expression: $ => prec(PREC.CAST, seq(
+      $._pointer_cast_prefix,
       ')',
       // Not a full `expression`: `*(T*)p = 1` must stay an assignment to the
       // dereference, not a cast of `p = 1`.
@@ -2010,9 +2096,27 @@ export default grammar({
       $.select_clause,
     ),
 
-    group_clause: $ => seq('group', $.expression, 'by', $.expression),
+    group_clause: $ => seq($._group_element, 'by', $.expression),
 
-    select_clause: $ => seq('select', $.expression),
+    _group_element: $ => seq('group', $.expression),
+
+    select_clause: $ => seq('select', choice(
+      $.expression,
+      // Keep the reductions after `select new T()` separate from those of the
+      // enclosing assignment. If recovery merges the two stacks at EOF, it
+      // loses the assignment instead of inserting a missing semicolon.
+      // Normal reductions win on a real `into` continuation.
+      prec(-1, seq(
+        choice(
+          $.non_lvalue_expression,
+          $.initializer_expression,
+          $.object_creation_expression,
+          $.anonymous_object_creation_expression,
+        ),
+        'into',
+        $._never,
+      )),
+    )),
 
     conditional_expression: $ => prec.right(PREC.CONDITIONAL, seq(
       field('condition', $.expression),
@@ -2086,12 +2190,14 @@ export default grammar({
       PREC.DOT,
     )),
 
+    // After `as` or `is`, the marker after a name tells the scanner to leave
+    // type arguments to the grammar even before another operator.
     as_expression: $ => prec(PREC.REL, seq(
       field('left', $.expression),
       field('operator', 'as'),
       choice(
         field('right', $.type),
-        seq(field('right', $._name), $._type_operand_end),
+        seq(field('right', $._name), $._never),
       ),
     )),
 
@@ -2102,7 +2208,7 @@ export default grammar({
       field('operator', 'is'),
       choice(
         field('right', $.type),
-        seq(field('right', $._name), $._type_operand_end),
+        seq(field('right', $._name), $._never),
       ),
     ))),
 
@@ -2119,7 +2225,7 @@ export default grammar({
         field('expression', $.expression),
         'is',
         prec(PREC.DOT + 1, seq(field('pattern', $.pattern), '.')),
-        $._skipped_text_never,
+        $._never,
       )),
     ),
 
@@ -2202,21 +2308,21 @@ export default grammar({
     interpolated_string_expression: $ => choice(
       seq(
         alias($.interpolation_regular_start, $.interpolation_start),
-        alias($.interpolation_start_quote, '"'),
+        alias($._interpolation_quote, '"'),
         repeat($._interpolated_string_content),
-        alias($.interpolation_end_quote, '"'),
+        alias($._interpolation_quote, '"'),
       ),
       seq(
         alias($.interpolation_verbatim_start, $.interpolation_start),
-        alias($.interpolation_start_quote, '"'),
+        alias($._interpolation_quote, '"'),
         repeat($._interpolated_unescaped_string_content),
-        alias($.interpolation_end_quote, '"'),
+        alias($._interpolation_quote, '"'),
       ),
       seq(
         alias($.interpolation_raw_start, $.interpolation_start),
-        alias($.interpolation_start_quote, $.interpolation_quote),
+        alias($._interpolation_quote, $.interpolation_quote),
         repeat($._interpolated_unescaped_string_content),
-        alias($.interpolation_end_quote, $.interpolation_quote),
+        alias($._interpolation_quote, $.interpolation_quote),
       ),
     ),
 
@@ -2232,21 +2338,20 @@ export default grammar({
     ),
 
     interpolation: $ => seq(
-      alias($.interpolation_open_brace, $.interpolation_brace),
+      $.interpolation_brace,
       $.expression,
       optional($.interpolation_alignment_clause),
       optional($.interpolation_format_clause),
-      alias($.interpolation_close_brace, $.interpolation_brace),
+      $.interpolation_brace,
     ),
 
     interpolation_alignment_clause: $ => seq(',', $.expression),
 
-    // The scanner's token always wins. The pattern stays as an alternative because of what it does
-    // to the generated lexer: without it, the CLI groups lexer states in a way that parses all
-    // code about 15% slower.
+    // The scanner handles well-formed format text. Keep the fallback greedy
+    // so recovery consumes the full format after a malformed line break.
     interpolation_format_clause: $ => seq(
       ':',
-      optional(choice($._interpolation_format_text, /[^}"]+/)),
+      optional(choice($._line_text, /[^}"]+/)),
     ),
 
     member_access_expression: $ => prec(PREC.DOT, seq(
@@ -2602,9 +2707,8 @@ export default grammar({
       repeat(choice(
         $.string_literal_content,
         $.escape_sequence,
-        // Never returned. Valid only inside a string (and after `_skipped_text_hazard`), so
-        // the scanner knows that a `/*` here is string content, not a comment to check.
-        $._skipped_text_never,
+        // The scanner uses this marker to leave `/*` inside the string alone.
+        $._never,
       )),
       '"',
       optional($.string_literal_encoding),
@@ -2629,7 +2733,7 @@ export default grammar({
         alias(token.immediate(prec(1, /[^"]+/)), $.string_literal_content),
         alias(token.immediate('""'), $.escape_sequence),
         // Never returned: tells the scanner it is inside a string, as in `string_literal`.
-        $._skipped_text_never,
+        $._never,
       )),
       token.immediate('"'),
       optional($.string_literal_encoding),
@@ -2709,7 +2813,7 @@ export default grammar({
     // itself as extra, not its children: under a hidden one, `is_extra` is false for
     // every directive node in the tree (#543). The low precedence of `#` lets character
     // and string content such as `'#'` win. The external scanner ends each directive
-    // line (`_preproc_newline`) and emits everything from an `#elif` or `#else` up to
+    // line (`_line_end`) and emits everything from an `#elif` or `#else` up to
     // the matching `#endif` as one `preproc_else` token, so only the first branch of a
     // conditional is parsed as code.
 
@@ -2732,7 +2836,7 @@ export default grammar({
       // Text that hides a branch-ending directive line: see `_skipped_text_hazard`.
       // Under this extra rather than an extra of its own, which would add an entry to
       // every parse state; it can never complete, so it is always an ERROR.
-      seq($._skipped_text_hazard, $._skipped_text_never),
+      seq($._skipped_text_hazard, $._never),
     ),
 
     // The `#if` line. The code after it is parsed as ordinary code.
@@ -2742,14 +2846,14 @@ export default grammar({
     preproc_if: $ => seq(
       'if',
       field('condition', $._preproc_expression),
-      optional(field('unexpected', alias($._preproc_unexpected_text, $.preproc_arg))),
-      $._preproc_if_newline,
+      optional(field('unexpected', alias($._line_text, $.preproc_arg))),
+      choice($._line_end, $._never),
     ),
 
     preproc_endif: $ => seq(
       'endif',
-      optional(field('unexpected', alias($._preproc_unexpected_text, $.preproc_arg))),
-      $._preproc_endif_newline,
+      optional(field('unexpected', alias($._line_text, $.preproc_arg))),
+      choice($._line_end, seq($._destructor_endif, $._never)),
     ),
 
     // A directive line without a directive name, such as `#` or `#endrgion` while
@@ -2757,17 +2861,18 @@ export default grammar({
     // through the directive extra, and an incremental reparse can then recover from
     // it differently than a fresh parse (#495). So the scanner takes the rest of
     // the line, and the extra always completes.
-    preproc_invalid: $ => seq(
-      optional(field('content', alias($._preproc_invalid_text, $.preproc_arg))),
-      $._preproc_newline,
+    preproc_invalid: $ => choice(
+      seq(optional(field('content', alias($._line_text, $.preproc_arg))), $._line_end),
+      // Both markers: the line has no directive name.
+      $._never,
+      seq($._destructor_endif, $._never),
     ),
 
-
-    // An operand or `)` missing at the end of the line is `_preproc_line_end`, so an
+    // An operand or `)` missing at the end of the line is `_line_continue`, so an
     // unfinished condition such as `#if A &&` ends with its line instead of taking
     // the next line's code: see `preproc_invalid`.
     _preproc_expression: $ => choice(
-      $._preproc_line_end,
+      $._line_continue,
       $.identifier,
       $.boolean_literal,
       $.integer_literal,
@@ -2780,7 +2885,7 @@ export default grammar({
     preproc_parenthesized_expression: $ => seq(
       '(',
       $._preproc_expression,
-      choice(')', $._preproc_line_end),
+      choice(')', $._line_continue),
     ),
 
     preproc_unary_expression: $ => prec.left(PREC.UNARY, seq(
@@ -2809,20 +2914,20 @@ export default grammar({
     preproc_region: $ => seq(
       'region',
       optional(field('content', $.preproc_arg)),
-      $._preproc_newline,
+      $._line_end,
     ),
 
     preproc_endregion: $ => seq(
       'endregion',
       optional(field('content', $.preproc_arg)),
-      $._preproc_newline,
+      $._line_end,
     ),
 
     // A string in `#line` or `#pragma checksum` has no escape sequences: `"C:\dir\"` is complete.
     _preproc_file_name: $ => seq(
       '"',
-      // `_skipped_text_never` tells the scanner it is inside a string: see `string_literal`.
-      optional(choice(alias(token.immediate(prec(1, /[^"\r\n]+/)), $.string_literal_content), $._skipped_text_never)),
+      // `_never` tells the scanner it is inside a string: see `string_literal`.
+      optional(choice(alias(token.immediate(prec(1, /[^"\r\n]+/)), $.string_literal_content), $._never)),
       token.immediate('"'),
     ),
 
@@ -2840,7 +2945,7 @@ export default grammar({
           alias($._preproc_file_name, $.string_literal),
         ),
       ),
-      $._preproc_newline,
+      $._line_end,
     ),
 
     // The compiler warns about, and skips, a pragma it does not know (CS1633),
@@ -2857,51 +2962,56 @@ export default grammar({
                 $.identifier,
                 $.integer_literal,
               )),
-            optional(alias($._preproc_trailing_text, $.preproc_arg)),
+            optional(alias($._line_text, $.preproc_arg)),
           ),
-          alias($._preproc_pragma_warning_text, $.preproc_arg),
+          alias($._line_text, $.preproc_arg),
+          // Markers for the text in place of an action.
+          seq($.preproc_arg, $._never),
+          $._never,
         ))),
         seq(
           'checksum',
           alias($._preproc_file_name, $.string_literal),
           alias($._preproc_file_name, $.string_literal),
           alias($._preproc_file_name, $.string_literal),
-          optional(alias($._preproc_trailing_text, $.preproc_arg)),
+          optional(alias($._line_text, $.preproc_arg)),
         ),
-        alias($._preproc_pragma_text, $.preproc_arg),
+        alias($._line_text, $.preproc_arg),
+        // Marker for the text in place of a kind.
+        seq($.preproc_arg, $._never),
       )),
-      $._preproc_newline,
+      $._line_end,
     ),
 
     preproc_nullable: $ => seq(
       'nullable',
       choice('enable', 'disable', 'restore'),
       optional(choice('annotations', 'warnings')),
-      $._preproc_newline,
+      $._line_end,
     ),
 
     preproc_error: $ => seq(
       'error',
       optional($.preproc_arg),
-      $._preproc_newline,
+      $._line_end,
     ),
 
     preproc_warning: $ => seq(
       'warning',
       optional($.preproc_arg),
-      $._preproc_newline,
+      $._line_end,
     ),
 
     preproc_define: $ => seq(
       'define',
       $.preproc_arg,
-      $._preproc_newline,
+      $._line_end,
     ),
 
     preproc_undef: $ => seq(
       'undef',
       $.preproc_arg,
-      $._preproc_newline,
+      $._line_end,
     ),
 
     shebang_directive: _ => token(seq('#!', /.*/)),
@@ -2922,8 +3032,7 @@ export default grammar({
       optional(choice(
         seq(
           field('kind', choice(
-            alias(token.immediate('package'), $.directive_kind),
-            alias(token.immediate('sdk'), $.directive_kind),
+            alias(token.immediate(choice('package', 'sdk')), $.directive_kind),
             alias(token.immediate('property'), $.directive_kind),
           )),
           optional(seq(
@@ -2941,7 +3050,7 @@ export default grammar({
         field('value', alias(token.immediate(/[ \t]+[^\s\u0085\u2028\u2029]([^\r\n\u0085\u2028\u2029]*[^\s\u0085\u2028\u2029])?/), $.directive_value)),
       )),
       // Like every directive line, it ends at any C# line break, not only `\n`.
-      $._preproc_newline,
+      $._line_end,
     ),
 
     directive_name: _ => token(choice(
@@ -2960,13 +3069,13 @@ export default grammar({
     // injection of the node (without `injection.include-children`) sees just the XML between them.
     documentation_comment: $ => seq(
       '///',
-      optional($._documentation_comment_text),
+      optional($._line_text),
       repeat(seq(
-        $._documentation_comment_continue,
+        $._line_continue,
         '///',
-        optional($._documentation_comment_text),
+        optional($._line_text),
       )),
-      $._documentation_comment_end,
+      $._line_end,
     ),
 
     // `///` followed by anything but another `/` starts a `documentation_comment` instead.

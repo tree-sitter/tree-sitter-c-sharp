@@ -1224,7 +1224,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             char word[4];
             size_t n = consume_identifier_into(lexer, word, sizeof word);
             if (!buf_equals(word, n, "into")) return false;
-            while (is_extras_space(lexer->lookahead)) advance(lexer);
+            if (!skip_extras(lexer, false)) return false;
             n = consume_identifier_into(lexer, word, sizeof word);
             if (!buf_equals(word, n, "in")) return false;
             lexer->result_symbol = LINE_CONTINUE;

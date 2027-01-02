@@ -1400,3 +1400,37 @@ Next();
       (invocation_expression
         function: (identifier)
         arguments: (argument_list)))))
+
+================================================================================
+Comments after a misplaced foreach variable preserve loop recovery
+================================================================================
+
+foreach ([] into /* name */ in xs {}
+foreach ([] into // name
+    in ys {}
+Next();
+
+---
+
+(compilation_unit
+  (global_statement
+    (foreach_statement
+      left: (collection_expression)
+      (ERROR)
+      (comment)
+      right: (identifier)
+      (MISSING ")")
+      body: (block)))
+  (global_statement
+    (foreach_statement
+      left: (collection_expression)
+      (ERROR)
+      (comment)
+      right: (identifier)
+      (MISSING ")")
+      body: (block)))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list)))))

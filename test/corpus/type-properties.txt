@@ -270,3 +270,35 @@ class C {
                   (argument
                     (identifier)))))))
         value: (boolean_literal)))))
+
+================================================================================
+Indexer with a missing semicolon before the setter
+================================================================================
+
+class C {
+  public int this[int i] {
+    get => 1
+    set {}
+  }
+}
+
+---
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (indexer_declaration
+        (modifier)
+        type: (predefined_type)
+        parameters: (bracketed_parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        accessors: (accessor_list
+          (accessor_declaration
+            body: (arrow_expression_clause
+              (integer_literal))
+            (MISSING ";"))
+          (accessor_declaration
+            body: (block)))))))

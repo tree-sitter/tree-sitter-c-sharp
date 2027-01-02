@@ -10382,3 +10382,177 @@ switch (y) {
                     consequence: (integer_literal)
                     alternative: (integer_literal))))))
           (break_statement))))))
+
+================================================================================
+Invocation through a global alias
+================================================================================
+
+global::System.Console.WriteLine(1);
+
+---
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (member_access_expression
+          expression: (member_access_expression
+            expression: (alias_qualified_name
+              alias: (identifier)
+              name: (identifier))
+            name: (identifier))
+          name: (identifier))
+        arguments: (argument_list
+          (argument
+            (integer_literal)))))))
+
+================================================================================
+Nested pointer cast missing its opening parenthesis
+================================================================================
+
+var x = *(T*)int*)f()[0];
+
+---
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (prefix_unary_expression
+            (cast_expression
+              type: (pointer_type
+                type: (identifier))
+              (ERROR
+                (pointer_type
+                  type: (predefined_type)))
+              value: (element_access_expression
+                expression: (invocation_expression
+                  function: (identifier)
+                  arguments: (argument_list))
+                subscript: (bracketed_argument_list
+                  (argument
+                    (integer_literal)))))))))))
+
+================================================================================
+Unmatched closing parenthesis after an or pattern
+================================================================================
+
+var x = foo is T or U)
+
+---
+
+(compilation_unit
+  (ERROR
+    (variable_declaration
+      type: (implicit_type)
+      (variable_declarator
+        name: (identifier)
+        (is_pattern_expression
+          expression: (identifier)
+          pattern: (or_pattern
+            left: (constant_pattern
+              (identifier))
+            right: (constant_pattern
+              (identifier))))))))
+
+================================================================================
+Incomplete pointer cast operand followed by an invocation
+================================================================================
+
+x = *(int*)-- + 1;
+F();
+
+---
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (prefix_unary_expression
+          (cast_expression
+            type: (pointer_type
+              type: (predefined_type))
+            value: (postfix_unary_expression
+              (prefix_unary_expression
+                (prefix_unary_expression
+                  (integer_literal)))
+              (MISSING "!")))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list)))))
+
+================================================================================
+Missing operand before is keeps the enclosing class and method
+================================================================================
+
+class C {
+  void M(Exception e) {
+    var b = is { HResult: checked(5) };
+    var c = e is unchecked(5);
+  }
+}
+
+---
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (identifier)
+            name: (identifier)))
+        body: (block
+          (local_declaration_statement
+            (variable_declaration
+              type: (implicit_type)
+              (variable_declarator
+                name: (identifier)))
+            (ERROR
+              (identifier)
+              (ERROR
+                (identifier))
+              (ERROR
+                (integer_literal))
+              (parameter
+                type: (implicit_type)
+                name: (identifier)
+                (is_pattern_expression
+                  expression: (identifier)
+                  pattern: (constant_pattern
+                    (checked_expression
+                      (integer_literal))))))))))))
+
+================================================================================
+Missing operand before switch preserves initializer recovery
+================================================================================
+
+var a = - switch
+{
+    _ => true
+};
+
+---
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (prefix_unary_expression
+            (ERROR (identifier))
+            (initializer_expression
+              (lambda_expression
+                parameters: (implicit_parameter)
+                body: (boolean_literal)))))))))

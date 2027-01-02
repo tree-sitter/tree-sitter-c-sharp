@@ -1258,3 +1258,179 @@ foreach (var (a, (b, _)) in c) { }
             (discard))))
       right: (identifier)
       body: (block))))
+
+================================================================================
+For statement with a missing closing parenthesis
+================================================================================
+
+for (int i = 0; i < 2; ++i {}
+
+---
+
+(compilation_unit
+  (global_statement
+    (for_statement
+      initializer: (variable_declaration
+        type: (predefined_type)
+        (variable_declarator
+          name: (identifier)
+          (integer_literal)))
+      condition: (binary_expression
+        left: (identifier)
+        right: (integer_literal))
+      update: (prefix_unary_expression
+        (identifier))
+      (MISSING ")")
+      body: (block))))
+
+================================================================================
+Missing closing parenthesis after a negated condition
+================================================================================
+
+if (!ready { Run(); } Next();
+
+---
+
+(compilation_unit
+  (global_statement
+    (if_statement
+      condition: (prefix_unary_expression
+        (identifier))
+      (MISSING ")")
+      consequence: (block
+        (expression_statement
+          (invocation_expression
+            function: (identifier)
+            arguments: (argument_list))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list)))))
+
+================================================================================
+Unmatched parenthesis before a local initializer
+================================================================================
+
+T x = a.b) {};
+
+---
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (identifier)
+        (variable_declarator
+          name: (identifier)
+          (ERROR
+            (member_access_expression
+              expression: (identifier)
+              name: (identifier)))
+          (initializer_expression))))))
+
+================================================================================
+Missing array bracket before a collection initializer
+================================================================================
+
+void F() {
+  byte[ xs = [a, b];
+  return;
+}
+
+---
+
+(compilation_unit
+  (global_statement
+    (local_function_statement
+      type: (predefined_type)
+      name: (identifier)
+      parameters: (parameter_list)
+      body: (block
+        (ERROR
+          (predefined_type)
+          (identifier)
+          (attribute_list
+            (attribute
+              name: (identifier))
+            (attribute
+              name: (identifier))))
+        (empty_statement)
+        (return_statement)))))
+
+================================================================================
+Missing array element type before a foreach variable named into
+================================================================================
+
+foreach ([] into in xs) {}
+
+---
+
+(compilation_unit
+  (global_statement
+    (foreach_statement
+      left: (collection_expression)
+      (ERROR)
+      right: (identifier)
+      body: (block))))
+
+================================================================================
+Missing foreach type and closing parenthesis preserve the next statement
+================================================================================
+
+foreach ([] into in xs { Run(); }
+Next();
+
+---
+
+(compilation_unit
+  (global_statement
+    (foreach_statement
+      left: (collection_expression)
+      (ERROR)
+      right: (identifier)
+      (MISSING ")")
+      body: (block
+        (expression_statement
+          (invocation_expression
+            function: (identifier)
+            arguments: (argument_list))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list)))))
+
+================================================================================
+Comments after a misplaced foreach variable preserve loop recovery
+================================================================================
+
+foreach ([] into /* name */ in xs {}
+foreach ([] into // name
+    in ys {}
+Next();
+
+---
+
+(compilation_unit
+  (global_statement
+    (foreach_statement
+      left: (collection_expression)
+      (ERROR)
+      (comment)
+      right: (identifier)
+      (MISSING ")")
+      body: (block)))
+  (global_statement
+    (foreach_statement
+      left: (collection_expression)
+      (ERROR)
+      (comment)
+      right: (identifier)
+      (MISSING ")")
+      body: (block)))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list)))))

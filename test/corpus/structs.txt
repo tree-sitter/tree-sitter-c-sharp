@@ -308,3 +308,16 @@ class C
             name: (identifier)
             value: (arrow_expression_clause
               (integer_literal))))))))
+
+================================================================================
+Ref struct name before an unmatched closing brace
+================================================================================
+
+public ref struct C }
+
+---
+
+(compilation_unit
+  (ERROR
+    (modifier)
+    name: (identifier)))

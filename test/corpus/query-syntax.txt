@@ -281,3 +281,77 @@ x = from int _ in y from a in b select a;
             (identifier))
           (select_clause
             (identifier)))))))
+
+================================================================================
+Missing closing bracket after a query
+================================================================================
+
+var q = [from x in xs select x;
+
+---
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (element_binding_expression
+            (argument
+              (query_expression
+                (from_clause
+                  name: (identifier)
+                  (identifier))
+                (select_clause
+                  (identifier))))
+            (MISSING "]")))))))
+
+================================================================================
+Missing semicolon after a query ending in object creation
+================================================================================
+
+x = from x in xs select new X()
+
+---
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (query_expression
+          (from_clause
+            name: (identifier)
+            (identifier))
+          (select_clause
+            (object_creation_expression
+              type: (identifier)
+              arguments: (argument_list)))))
+      (MISSING ";"))))
+
+================================================================================
+Missing query semicolon before a class declaration
+================================================================================
+
+x = from x in xs select new { x }
+class Next {}
+
+---
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        left: (identifier)
+        right: (query_expression
+          (from_clause
+            name: (identifier)
+            (identifier))
+          (select_clause
+            (anonymous_object_creation_expression
+              (identifier)))))
+      (MISSING ";")))
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list)))

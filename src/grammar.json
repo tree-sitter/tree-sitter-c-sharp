@@ -6179,8 +6179,30 @@
           "value": "("
         },
         {
-          "type": "SYMBOL",
-          "name": "_foreach_target"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_foreach_target"
+            },
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "FIELD",
+                  "name": "left",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "collection_expression"
+                  }
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_line_continue"
+                }
+              ]
+            }
+          ]
         },
         {
           "type": "STRING",
@@ -6260,8 +6282,17 @@
               "type": "FIELD",
               "name": "left",
               "content": {
-                "type": "SYMBOL",
-                "name": "non_lvalue_expression"
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "non_lvalue_expression"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "member_access_expression"
+                  }
+                ]
               }
             },
             {

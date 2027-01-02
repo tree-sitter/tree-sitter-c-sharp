@@ -1093,7 +1093,8 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     }
 
     // Where an `#if` condition still needs an operand or `)`, nothing at the end of the line.
-    if (valid_symbols[LINE_CONTINUE] && !valid_symbols[OPT_SEMI] && !prefix_operand && !can_start_if) {
+    if (valid_symbols[LINE_CONTINUE] && !valid_symbols[OPT_SEMI] && !prefix_operand && !can_start_if &&
+        !valid_symbols[LESS_THAN]) {
         while (is_line_space(lexer->lookahead)) skip(lexer);
         if (lexer->eof(lexer) || is_line_break(lexer->lookahead)) {
             lexer->mark_end(lexer);
@@ -1214,6 +1215,20 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     if (valid_symbols[LESS_THAN] && !valid_symbols[NEVER] && !error_recovery && !valid_symbols[OPT_SEMI]) {
         if (!in_string) {
             while (is_extras_space(lexer->lookahead)) skip(lexer);
+        }
+        // A misplaced variable name in `foreach ([] into in xs)` would take
+        // the query continuation path. Let recovery see the real `in` even
+        // when the closing parenthesis is also missing.
+        if (valid_symbols[LINE_CONTINUE] && lexer->lookahead == 'i') {
+            lexer->mark_end(lexer);
+            char word[4];
+            size_t n = consume_identifier_into(lexer, word, sizeof word);
+            if (!buf_equals(word, n, "into")) return false;
+            while (is_extras_space(lexer->lookahead)) advance(lexer);
+            n = consume_identifier_into(lexer, word, sizeof word);
+            if (!buf_equals(word, n, "in")) return false;
+            lexer->result_symbol = LINE_CONTINUE;
+            return true;
         }
         if (lexer->lookahead == '<') {
             advance(lexer);

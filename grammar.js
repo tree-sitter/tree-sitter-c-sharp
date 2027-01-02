@@ -206,7 +206,8 @@ export default grammar({
     // where it still needs an operand or `)`. In `_declaration_end`, a zero-width marker before
     // comments or directives known to precede a semicolon. In an unsafe finalizer,
     // it marks the opening `#if`. After a prefix operator, it can stand for a bare
-    // identifier just before a block during recovery.
+    // identifier just before a block during recovery. After a foreach collection,
+    // it marks the boundary before a misplaced `into`.
     $._line_continue,
     // Zero-width marker before `#endif` in an unsafe finalizer parameter list.
     $._destructor_endif,
@@ -1453,7 +1454,12 @@ export default grammar({
       optional('await'),
       'foreach',
       '(',
-      $._foreach_target,
+      // With the element type missing in `foreach ([] into in xs)`, finish
+      // the collection before `into` so recovery can skip just the name.
+      choice(
+        $._foreach_target,
+        seq(field('left', $.collection_expression), $._line_continue),
+      ),
       'in',
       field('right', $.expression),
       ')',
@@ -1472,9 +1478,9 @@ export default grammar({
       // duplicate expression states between foreach targets and queries. Leave bare
       // names out so a missing `from` doesn't turn `x in xs` into a typed lambda.
       seq(
-        field('left', $.non_lvalue_expression),
+        field('left', choice($.non_lvalue_expression, $.member_access_expression)),
         'into',
-        // In `foreach ([] into in xs)`, keep `in` available to resume the loop.
+        // Keep `in` available for recovery after a misplaced `into`.
         reserved('after_into', $._identifier_token),
         $._never,
       ),

@@ -1373,3 +1373,30 @@ foreach ([] into in xs) {}
       (ERROR)
       right: (identifier)
       body: (block))))
+
+================================================================================
+Missing foreach type and closing parenthesis preserve the next statement
+================================================================================
+
+foreach ([] into in xs { Run(); }
+Next();
+
+---
+
+(compilation_unit
+  (global_statement
+    (foreach_statement
+      left: (collection_expression)
+      (ERROR)
+      right: (identifier)
+      (MISSING ")")
+      body: (block
+        (expression_statement
+          (invocation_expression
+            function: (identifier)
+            arguments: (argument_list))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list)))))
